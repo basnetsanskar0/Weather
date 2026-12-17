@@ -19,23 +19,20 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
+## Live Site
+
+Published via GitHub Pages at: **https://basnetsanskar0.github.io/Weather/**
+
 ## Deploy to GitHub Pages
 
-1. Create a new GitHub repository (for example, `weather-time-machine`).
-2. Push these files to the `main` branch:
+1. Push your changes to the `main` branch of `basnetsanskar0/Weather`:
 
 ```bash
-git init
-git add .
-git commit -m "Initial commit: Weather Time Machine"
-git branch -M main
-git remote add origin https://github.com/<your-username>/weather-time-machine.git
 git push -u origin main
 ```
 
-3. In your GitHub repository, open **Settings → Pages**.
-4. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-5. The included `.github/workflows/deploy.yml` workflow will automatically publish the site to `https://<your-username>.github.io/weather-time-machine/`.
+2. In your GitHub repository, open **Settings → Pages** and confirm **Build and deployment → Source** is set to **GitHub Actions** (the included `.github/workflows/deploy.yml` also passes `enablement: true` to `actions/configure-pages`).
+3. Every push to `main` (or manual `workflow_dispatch`) automatically deploys the site to `https://basnetsanskar0.github.io/Weather/`.
 
 ## Data Attribution
 

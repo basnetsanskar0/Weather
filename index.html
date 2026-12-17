@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Weather Time Machine — Historical Weather Replay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f3d5e'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23bae6fd' stroke-width='4'/%3E%3Cpath d='M32 20v12l8 5' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -317,16 +318,22 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900">Pick a Picnic Weekend</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Historical weekend comfort scores combining warmth (18–26 °C ideal), dry odds, and calm winds.</p>
+            <p class="text-sm text-slate-500 mt-0.5" id="picnic-subtitle">Historical weekend comfort scores combining warmth (18–26 °C ideal), dry odds, and calm winds.</p>
           </div>
           <select id="picnic-month-filter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" aria-label="Filter picnic season">
             <option value="all">Full Year (Top 12)</option>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
             <option value="5">May</option>
             <option value="6">June</option>
             <option value="7">July</option>
             <option value="8">August</option>
             <option value="9">September</option>
             <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
           </select>
         </div>
 
@@ -420,7 +427,7 @@
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th class="px-5 py-3">Date</th>
-                <th class="px-4 py-3">Snowfall</th>
+                <th class="px-4 py-3" id="snow-col-header">Snowfall</th>
                 <th class="px-4 py-3">Max Gust / Wind</th>
                 <th class="px-4 py-3">High / Low Temp</th>
                 <th class="px-5 py-3 text-right">Context</th>
@@ -456,7 +463,7 @@
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
         <div class="mb-4">
-          <h2 class="text-xl font-extrabold text-slate-900">Winters Across Decades (Dec–Feb)</h2>
+          <h2 class="text-xl font-extrabold text-slate-900" id="winters-heading">Winters Across Decades (Dec–Feb)</h2>
           <p class="text-xs text-slate-500 mt-0.5">Comparing average winter temperature and total seasonal snowfall across decades.</p>
         </div>
         <div class="relative h-80 w-full">
@@ -475,7 +482,7 @@
                 <th class="px-5 py-3">Decade</th>
                 <th class="px-4 py-3">Mean Winter Temp</th>
                 <th class="px-4 py-3">Avg Seasonal Snow</th>
-                <th class="px-4 py-3">Mild Days (&gt; 5°C)</th>
+                <th class="px-4 py-3" id="winters-mild-header">Mild Days (&gt; 5°C)</th>
                 <th class="px-5 py-3 text-right">Years Sampled</th>
               </tr>
             </thead>
@@ -611,7 +618,7 @@
         location: QUICK_PICKS[0],
         units: 'metric', // 'metric' | 'imperial'
         activeTab: 'birthday',
-        doy: 351, // Dec 17
+        doy: 1, // initialized to today's date below
         metric: 'max', // 'max' | 'mean' | 'min'
         highlightYear: '',
         picnicMonth: 'all',
@@ -619,6 +626,14 @@
         rows: [],
         cache: new Map()
       };
+
+      const now = new Date();
+      state.doy = monthDayToDoy(now.getMonth() + 1, now.getDate());
+
+      let activeRequestId = 0;
+      let activeAbortController = null;
+      let lastYearOptionsKey = '';
+      let lastDaySelectMonth = 0;
 
       const charts = {
         birthday: null,
@@ -679,6 +694,30 @@
         return parts.join(', ');
       }
 
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function isStJohnsLocation(loc) {
+        return Math.abs(loc.latitude - 47.5615) < 0.25 && Math.abs(loc.longitude + 52.7126) < 0.25;
+      }
+
+      function applyLocationHeader(loc) {
+        const label = formatLocationLabel(loc);
+        document.getElementById('birthday-location-label').textContent = label;
+        const latDir = loc.latitude >= 0 ? 'N' : 'S';
+        const lonDir = loc.longitude >= 0 ? 'E' : 'W';
+        document.getElementById('footer-coords').textContent =
+          `${Math.abs(loc.latitude).toFixed(4)}°${latDir}, ${Math.abs(loc.longitude).toFixed(4)}°${lonDir} · ${loc.timezone || 'UTC'}`;
+        renderQuickPicks();
+        return label;
+      }
+
       function linearRegression(values) {
         const n = values.length;
         if (n < 2) return { slope: 0, intercept: values[0] || 0 };
@@ -734,28 +773,32 @@
       }
 
       async function loadLocationData(loc, forceRefresh = false) {
+        const requestId = ++activeRequestId;
+        if (activeAbortController) {
+          activeAbortController.abort();
+          activeAbortController = null;
+        }
+
+        const prevLocation = state.location;
+        const hadRows = state.rows.length > 0;
+
         state.location = loc;
-        const label = formatLocationLabel(loc);
-        document.getElementById('birthday-location-label').textContent = label;
-        const latDir = loc.latitude >= 0 ? 'N' : 'S';
-        const lonDir = loc.longitude >= 0 ? 'E' : 'W';
-        document.getElementById('footer-coords').textContent =
-          `${Math.abs(loc.latitude).toFixed(4)}°${latDir}, ${Math.abs(loc.longitude).toFixed(4)}°${lonDir} · ${loc.timezone || 'UTC'}`;
-        renderQuickPicks();
+        const label = applyLocationHeader(loc);
         showNotice('');
 
         const key = cacheKey(loc);
         if (!forceRefresh && state.cache.has(key)) {
           const cached = state.cache.get(key);
           state.rows = cached.rows;
+          document.getElementById('header-subtitle').textContent = `Historical weather archive · ${cached.minYear}–${cached.maxYear}`;
           setSourceBadge('live', `Live Open-Meteo ERA5 · ${cached.minYear}–${cached.maxYear}`);
           refreshAll();
           return;
         }
 
         // If St. John's and nothing loaded yet, show reference dataset immediately while live fetches
-        const isStJohns = Math.abs(loc.latitude - 47.5615) < 0.25 && Math.abs(loc.longitude + 52.7126) < 0.25;
-        if (isStJohns && state.rows.length === 0) {
+        const isStJohns = isStJohnsLocation(loc);
+        if (isStJohns && !hadRows) {
           state.rows = fallbackStJohns;
           refreshAll();
         }
@@ -765,13 +808,17 @@
         const tz = encodeURIComponent(loc.timezone || 'auto');
         const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${loc.latitude}&longitude=${loc.longitude}&start_date=${START_YEAR}-01-01&end_date=${END_YEAR}-12-31&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}`;
 
+        const controller = new AbortController();
+        activeAbortController = controller;
+        const timer = setTimeout(() => controller.abort(), 14000);
+
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 14000);
           const res = await fetch(url, { signal: controller.signal });
           clearTimeout(timer);
+          if (requestId !== activeRequestId) return;
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
+          if (requestId !== activeRequestId) return;
           if (!data.daily || !Array.isArray(data.daily.time) || data.daily.time.length < 365) {
             throw new Error('Incomplete archive response');
           }
@@ -800,6 +847,10 @@
             });
           }
 
+          if (rows.length < 30) {
+            throw new Error('No valid temperature observations returned');
+          }
+
           const minYear = rows[0].year;
           const maxYear = rows[rows.length - 1].year;
           state.cache.set(key, { rows, minYear, maxYear });
@@ -809,14 +860,23 @@
           showNotice('');
           refreshAll();
         } catch (err) {
+          clearTimeout(timer);
+          if (requestId !== activeRequestId) return;
           if (isStJohns) {
             state.rows = fallbackStJohns;
             document.getElementById('header-subtitle').textContent = `St. John's reference dataset · ${START_YEAR}–${END_YEAR}`;
             setSourceBadge('fallback', 'Reference Dataset (Offline Fallback)');
             showNotice("Live Open-Meteo archive couldn't be reached right now, so you're viewing the built-in St. John's reference dataset anchored to Environment Canada 1991–2020 climate normals and documented storms. Click Retry live to reconnect.");
           } else {
+            if (hadRows) {
+              state.location = prevLocation;
+              applyLocationHeader(prevLocation);
+            }
+            const prevLabel = formatLocationLabel(prevLocation);
             setSourceBadge('fallback', 'Connection Unavailable');
-            showNotice(`Could not load live historical data for ${label}. Showing the previous dataset instead — please try again when connected.`);
+            showNotice(hadRows
+              ? `Could not load live historical data for ${label}. Kept showing ${prevLabel} — please try again when connected.`
+              : `Could not load live historical data for ${label}. Please try again when connected.`);
           }
           refreshAll();
         }
@@ -825,27 +885,29 @@
       let searchTimer = null;
       async function searchLocations(query) {
         const box = document.getElementById('search-results');
-        if (!query || query.trim().length < 2) {
+        const trimmed = (query || '').trim();
+        if (trimmed.length < 2) {
           box.classList.add('hidden');
           box.innerHTML = '';
           return;
         }
         try {
-          const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=6&language=en&format=json`;
+          const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=en&format=json`;
           const res = await fetch(url);
           if (!res.ok) throw new Error('Search failed');
           const data = await res.json();
+          if (document.getElementById('location-input').value.trim() !== trimmed) return;
           const results = data.results || [];
           if (!results.length) {
-            box.innerHTML = `<div class="px-4 py-3 text-sm text-slate-500">No cities matched "${query.trim().replace(/[<>]/g, '')}".</div>`;
+            box.innerHTML = `<div class="px-4 py-3 text-sm text-slate-500">No cities matched "${escapeHtml(trimmed)}".</div>`;
             box.classList.remove('hidden');
             return;
           }
           box.innerHTML = results.map((r, idx) => `
             <button type="button" data-idx="${idx}" class="search-option w-full text-left px-4 py-2.5 hover:bg-sky-50 flex items-center justify-between gap-3 border-b border-slate-100 last:border-b-0 transition">
               <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-900 truncate">${r.name}</p>
-                <p class="text-xs text-slate-500 truncate">${[r.admin1, r.country].filter(Boolean).join(', ')}</p>
+                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(r.name)}</p>
+                <p class="text-xs text-slate-500 truncate">${escapeHtml([r.admin1, r.country].filter(Boolean).join(', '))}</p>
               </div>
               <span class="text-[11px] font-mono text-slate-400 shrink-0">${r.latitude.toFixed(1)}°, ${r.longitude.toFixed(1)}°</span>
             </button>
@@ -869,7 +931,8 @@
             });
           });
         } catch (err) {
-          const q = query.trim().toLowerCase();
+          if (document.getElementById('location-input').value.trim() !== trimmed) return;
+          const q = trimmed.toLowerCase();
           const localMatches = QUICK_PICKS.filter(p =>
             p.name.toLowerCase().includes(q) || p.country.toLowerCase().includes(q)
           );
@@ -910,15 +973,20 @@
 
         if (!dayRows.length) return;
 
-        // Populate birth year selector once / keep selection
+        // Populate birth year selector only when the available years change
         const bySelect = document.getElementById('birth-year-select');
         const prevVal = state.highlightYear;
-        bySelect.innerHTML = '<option value="">Highlight year (optional)</option>' +
-          dayRows.map(r => `<option value="${r.year}">${r.year}</option>`).join('');
+        const yearsKey = dayRows.map(r => r.year).join(',');
+        if (yearsKey !== lastYearOptionsKey) {
+          bySelect.innerHTML = '<option value="">Highlight year (optional)</option>' +
+            dayRows.map(r => `<option value="${r.year}">${r.year}</option>`).join('');
+          lastYearOptionsKey = yearsKey;
+        }
         if (prevVal && dayRows.some(r => String(r.year) === String(prevVal))) {
           bySelect.value = prevVal;
         } else {
           state.highlightYear = '';
+          bySelect.value = '';
         }
 
         const metricKey = state.metric; // 'max' | 'mean' | 'min'
@@ -1011,6 +1079,7 @@
         const borderColors = dayRows.map(r => String(r.year) === String(state.highlightYear) ? '#0f172a' : 'transparent');
         const borderWidths = dayRows.map(r => String(r.year) === String(state.highlightYear) ? 2 : 0);
 
+        if (typeof Chart === 'undefined') return;
         const ctx = document.getElementById('birthday-chart').getContext('2d');
         if (charts.birthday) charts.birthday.destroy();
         charts.birthday = new Chart(ctx, {
@@ -1054,6 +1123,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: { display: false },
@@ -1098,6 +1168,9 @@
       // ============================================================
       function renderPicnicModule() {
         if (!state.rows.length) return;
+        const idealRange = state.units === 'imperial' ? '64–79 °F' : '18–26 °C';
+        document.getElementById('picnic-subtitle').textContent =
+          `Historical weekend comfort scores combining warmth (${idealRange} ideal), dry odds, and calm winds.`;
         const monthFilter = state.picnicMonth;
 
         // Group by week-of-year (52 weekend windows) using Sat/Sun rows
@@ -1138,8 +1211,13 @@
             const tempScore = Math.max(0, 100 - Math.abs(avgMax - 21) * 5.2);
             const windScore = Math.max(0, 100 - Math.max(0, avgWind - 12) * 2.5);
             const score = Math.round(tempScore * 0.45 + dryPct * 0.40 + windScore * 0.15);
-            const weekOfMonth = Math.min(4, Math.floor((b.weekIdx % 4.33)) + 1);
-            const label = `${MONTHS_SHORT[dominantMonth - 1]} Wk ${weekOfMonth}`;
+            const startDoy = b.weekIdx * 7 + 1;
+            const endDoy = b.weekIdx === 51 ? 365 : Math.min(365, startDoy + 6);
+            const sMd = doyToMonthDay(startDoy);
+            const eMd = doyToMonthDay(endDoy);
+            const label = sMd.month === eMd.month
+              ? `${MONTHS_SHORT[sMd.month - 1]} ${sMd.day}–${eMd.day}`
+              : `${MONTHS_SHORT[sMd.month - 1]} ${sMd.day}–${MONTHS_SHORT[eMd.month - 1]} ${eMd.day}`;
             return { weekIdx: b.weekIdx, month: dominantMonth, label, avgMax, avgWind, dryPct, score };
           })
           .filter(item => monthFilter === 'all' || String(item.month) === String(monthFilter))
@@ -1149,7 +1227,7 @@
         const top = scored[0];
         if (top) {
           document.getElementById('picnic-rec-text').innerHTML =
-            `<strong>Best bet for ${state.location.name}: ${top.label}</strong> — averages <strong>${fmtTemp(top.avgMax)}</strong> highs with a <strong>${Math.round(top.dryPct)}%</strong> chance of dry weather and ${fmtWind(top.avgWind)} winds (Picnic Score: <strong>${top.score}/100</strong>).`;
+            `<strong>Best bet for ${escapeHtml(state.location.name)}: ${escapeHtml(top.label)}</strong> — averages <strong>${fmtTemp(top.avgMax)}</strong> highs with a <strong>${Math.round(top.dryPct)}%</strong> chance of dry weather and ${fmtWind(top.avgWind)} winds (Picnic Score: <strong>${top.score}/100</strong>).`;
         }
 
         const tbody = document.getElementById('picnic-table-body');
@@ -1165,6 +1243,7 @@
           </tr>
         `).join('');
 
+        if (typeof Chart === 'undefined') return;
         const ctx = document.getElementById('picnic-chart').getContext('2d');
         if (charts.picnic) charts.picnic.destroy();
         charts.picnic = new Chart(ctx, {
@@ -1206,6 +1285,7 @@
         const topStorms = snowy.length ? snowy.slice(0, 10) : [...state.rows].sort((a, b) => b.precip - a.precip).slice(0, 10);
         const usingSnow = snowy.length > 0;
 
+        document.getElementById('snow-col-header').textContent = usingSnow ? 'Snowfall' : 'Rainfall';
         document.getElementById('snow-chart-subtitle').textContent = usingSnow
           ? `Largest daily snowfall events recorded in ${state.location.name}`
           : `${state.location.name} rarely records snow — showing largest daily rainfall events instead`;
@@ -1229,6 +1309,8 @@
         const toDispSnow = s => state.units === 'imperial' ? +(s / 2.54).toFixed(1) : +s.toFixed(1);
         const toDispPrecip = p => state.units === 'imperial' ? +(p / 25.4).toFixed(2) : +p.toFixed(1);
 
+        if (typeof Chart === 'undefined') return;
+        const isStJohns = isStJohnsLocation(state.location);
         const ctx = document.getElementById('snow-chart').getContext('2d');
         if (charts.snow) charts.snow.destroy();
         charts.snow = new Chart(ctx, {
@@ -1238,7 +1320,7 @@
             datasets: [{
               label: usingSnow ? (state.units === 'imperial' ? 'Snowfall (in)' : 'Snowfall (cm)') : (state.units === 'imperial' ? 'Rain (in)' : 'Rain (mm)'),
               data: topStorms.map(s => usingSnow ? toDispSnow(s.snow) : toDispPrecip(s.precip)),
-              backgroundColor: topStorms.map(s => s.date === '2020-01-17' ? '#4338ca' : '#6366f1'),
+              backgroundColor: topStorms.map(s => (isStJohns && s.date === '2020-01-17') ? '#4338ca' : '#6366f1'),
               borderRadius: 6
             }]
           },
@@ -1260,12 +1342,22 @@
       function renderWintersModule() {
         if (!state.rows.length) return;
 
-        // Group meteorological winter seasons (Dec of year Y-1 + Jan & Feb of year Y)
+        const isSouthern = state.location.latitude < 0;
+        const seasonRangeLabel = isSouthern ? 'Jun–Aug' : 'Dec–Feb';
+        document.getElementById('winters-heading').textContent = `Winters Across Decades (${seasonRangeLabel})`;
+        document.getElementById('winter-snow-meta').textContent = `Per ${seasonRangeLabel} season`;
+        document.getElementById('winters-mild-header').textContent = state.units === 'imperial' ? 'Mild Days (> 41°F)' : 'Mild Days (> 5°C)';
+
+        // Group meteorological winter seasons (NH: Dec Y-1 + Jan/Feb Y; SH: Jun–Aug Y)
         const seasons = new Map();
         for (const r of state.rows) {
           let seasonYear = null;
-          if (r.month === 12) seasonYear = r.year + 1;
-          else if (r.month === 1 || r.month === 2) seasonYear = r.year;
+          if (isSouthern) {
+            if (r.month >= 6 && r.month <= 8) seasonYear = r.year;
+          } else {
+            if (r.month === 12) seasonYear = r.year + 1;
+            else if (r.month === 1 || r.month === 2) seasonYear = r.year;
+          }
           if (seasonYear == null) continue;
           if (!seasons.has(seasonYear)) seasons.set(seasonYear, { year: seasonYear, tempSum: 0, snowSum: 0, mildDays: 0, count: 0 });
           const s = seasons.get(seasonYear);
@@ -1275,7 +1367,8 @@
           s.count++;
         }
 
-        const completeSeasons = [...seasons.values()].filter(s => s.count >= 60);
+        // Require at least 80 days so partial edge winters (e.g. Jan–Feb 1980 without Dec 1979) don't skew snowfall totals
+        const completeSeasons = [...seasons.values()].filter(s => s.count >= 80);
         if (!completeSeasons.length) return;
 
         const decadesMap = new Map();
@@ -1305,7 +1398,9 @@
 
         const coldestSeason = completeSeasons.reduce((best, s) => (s.tempSum / s.count) < (best.tempSum / best.count) ? s : best, completeSeasons[0]);
         document.getElementById('winter-coldest-val').textContent = fmtTemp(coldestSeason.tempSum / coldestSeason.count);
-        document.getElementById('winter-coldest-meta').textContent = `Winter ${coldestSeason.year - 1}–${coldestSeason.year}`;
+        document.getElementById('winter-coldest-meta').textContent = isSouthern
+          ? `Winter ${coldestSeason.year}`
+          : `Winter ${coldestSeason.year - 1}–${coldestSeason.year}`;
 
         const tbody = document.getElementById('winters-table-body');
         tbody.innerHTML = decades.map(d => `
@@ -1321,6 +1416,7 @@
         const toDispT = c => state.units === 'imperial' ? +(c * 9 / 5 + 32).toFixed(1) : +c.toFixed(1);
         const toDispS = s => state.units === 'imperial' ? +(s / 2.54).toFixed(1) : +s.toFixed(1);
 
+        if (typeof Chart === 'undefined') return;
         const ctx = document.getElementById('winters-chart').getContext('2d');
         if (charts.winters) charts.winters.destroy();
         charts.winters = new Chart(ctx, {
@@ -1351,6 +1447,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: false,
             interaction: { mode: 'index', intersect: false },
             scales: {
               x: { grid: { display: false } },
@@ -1382,7 +1479,10 @@
       function populateDaySelect(month, activeDay) {
         const sel = document.getElementById('day-select');
         const dim = DAYS_IN_MONTH[month - 1];
-        sel.innerHTML = Array.from({ length: dim }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+        if (lastDaySelectMonth !== month) {
+          sel.innerHTML = Array.from({ length: dim }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+          lastDaySelectMonth = month;
+        }
         sel.value = Math.min(activeDay, dim);
       }
 
