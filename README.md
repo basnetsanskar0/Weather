@@ -23,18 +23,18 @@ python3 -m http.server 8000
 
 ## Live Site
 
-Published via GitHub Pages at: **https://basnetsanskar0.github.io/Weather/**
+Published via GitHub Pages at: **https://basnetsanskar0.github.io/weather-time-machine/**
 
 ## Deploy to GitHub Pages
 
-1. Push your changes to the `main` branch of `basnetsanskar0/Weather`:
+1. Push your changes to the `main` branch of `basnetsanskar0/weather-time-machine`:
 
 ```bash
 git push -u origin main
 ```
 
 2. In your GitHub repository, open **Settings → Pages** and confirm **Build and deployment → Source** is set to **GitHub Actions** (the included `.github/workflows/deploy.yml` also passes `enablement: true` to `actions/configure-pages`).
-3. Every push to `main` (or manual `workflow_dispatch`) automatically deploys the site to `https://basnetsanskar0.github.io/Weather/`.
+3. Every push to `main` (or manual `workflow_dispatch`) automatically deploys the site to `https://basnetsanskar0.github.io/weather-time-machine/`.
 
 ## Data Attribution
 
