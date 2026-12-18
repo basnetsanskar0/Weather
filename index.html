@@ -4,65 +4,304 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Weather Time Machine — Historical Weather Replay</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f3d5e'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23bae6fd' stroke-width='4'/%3E%3Cpath d='M32 20v12l8 5' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232c5270'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23e0effa' stroke-width='3.5'/%3E%3Cpath d='M32 21v11l7.5 4.5' fill='none' stroke='%23f6c97a' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('wtm_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = { darkMode: 'class' };
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg-canvas: #edf0f4;
+      --bg-glow-1: rgba(186, 214, 240, 0.55);
+      --bg-glow-2: rgba(242, 232, 218, 0.62);
+      --bg-glow-3: rgba(209, 223, 236, 0.45);
+      --shell-bg: rgba(255, 255, 255, 0.94);
+      --shell-shadow: 0 24px 60px -22px rgba(24, 36, 52, 0.11), 0 4px 16px -4px rgba(24, 36, 52, 0.045);
+      --sidebar-bg: #f6f7f9;
+      --card-bg: rgba(255, 255, 255, 0.90);
+      --card-shadow: 0 10px 30px -16px rgba(24, 36, 52, 0.08), 0 2px 8px -3px rgba(24, 36, 52, 0.035);
+      --card-soft: #f4f6f8;
+      --card-hover: #eceff4;
+      --border: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(100, 116, 139, 0.32);
+      --text: #1f2630;
+      --text-secondary: #515c6b;
+      --text-muted: #7c8796;
+      --hero-temp: #39424e;
+      --accent: #2c5270;
+      --accent-soft: rgba(44, 82, 112, 0.08);
+      --accent-text: #244763;
+      --pill-active-bg: #1f2937;
+      --pill-active-hover: #334155;
+      --pill-active-text: #ffffff;
+      --input-bg: #f5f7f9;
+      --table-head: #f7f8fa;
+      --takeaway-bg: linear-gradient(135deg, #eef4f9 0%, #f6f1ea 100%);
+      --takeaway-border: rgba(44, 82, 112, 0.12);
+      --snow-banner-bg: linear-gradient(135deg, #1f2c3d 0%, #2a3c54 55%, #37506e 100%);
+      --hero-tint: radial-gradient(circle at 12% 10%, rgba(191, 219, 244, 0.26), transparent 52%);
+      color-scheme: light;
+    }
+
+    html.dark {
+      --bg-canvas: #0b1017;
+      --bg-glow-1: rgba(44, 86, 128, 0.34);
+      --bg-glow-2: rgba(29, 45, 72, 0.42);
+      --bg-glow-3: rgba(74, 98, 126, 0.18);
+      --shell-bg: rgba(17, 24, 35, 0.78);
+      --shell-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --sidebar-bg: rgba(10, 15, 22, 0.46);
+      --card-bg: rgba(18, 26, 38, 0.74);
+      --card-shadow: 0 14px 36px -20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --card-soft: rgba(255, 255, 255, 0.045);
+      --card-hover: rgba(255, 255, 255, 0.09);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #eef2f6;
+      --text-secondary: #aeb9c7;
+      --text-muted: #7c8999;
+      --hero-temp: #f4f7fb;
+      --accent: #7cb5d9;
+      --accent-soft: rgba(124, 181, 217, 0.14);
+      --accent-text: #a9d2eb;
+      --pill-active-bg: #e8eef5;
+      --pill-active-hover: #ffffff;
+      --pill-active-text: #0f1722;
+      --input-bg: rgba(255, 255, 255, 0.055);
+      --table-head: rgba(255, 255, 255, 0.03);
+      --takeaway-bg: linear-gradient(135deg, rgba(44, 82, 112, 0.24) 0%, rgba(132, 102, 68, 0.14) 100%);
+      --takeaway-border: rgba(124, 181, 217, 0.18);
+      --snow-banner-bg: linear-gradient(135deg, rgba(22, 33, 48, 0.94) 0%, rgba(34, 49, 71, 0.88) 100%);
+      --hero-tint: radial-gradient(circle at 12% 10%, rgba(100, 155, 204, 0.14), transparent 52%);
+      color-scheme: dark;
+    }
+
+    body.mood-clear {
+      --bg-glow-1: rgba(186, 220, 248, 0.58);
+      --bg-glow-2: rgba(252, 232, 198, 0.55);
+    }
+    html.dark body.mood-clear {
+      --bg-glow-1: rgba(52, 102, 148, 0.36);
+      --bg-glow-2: rgba(118, 92, 62, 0.18);
+    }
+    body.mood-rain {
+      --bg-glow-1: rgba(158, 184, 210, 0.58);
+      --bg-glow-2: rgba(196, 210, 224, 0.52);
+    }
+    html.dark body.mood-rain {
+      --bg-glow-1: rgba(34, 70, 108, 0.48);
+      --bg-glow-2: rgba(22, 38, 60, 0.55);
+    }
+    body.mood-snow {
+      --bg-glow-1: rgba(206, 224, 244, 0.72);
+      --bg-glow-2: rgba(224, 230, 246, 0.60);
+    }
+    html.dark body.mood-snow {
+      --bg-glow-1: rgba(88, 118, 158, 0.32);
+      --bg-glow-2: rgba(54, 68, 98, 0.36);
+    }
+
     html, body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f4f7fb;
-      color: #0f172a;
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse 68% 54% at 10% -6%, var(--bg-glow-1), transparent 70%),
+        radial-gradient(ellipse 58% 48% at 92% 14%, var(--bg-glow-2), transparent 68%),
+        radial-gradient(ellipse 60% 50% at 50% 108%, var(--bg-glow-3), transparent 72%);
+      background-attachment: fixed;
+      color: var(--text);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.2s ease;
     }
-    .coastal-header {
-      background: linear-gradient(135deg, #0b2c44 0%, #12486b 55%, #0e7490 100%);
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .wtm-shell {
+      background: var(--shell-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shell-shadow);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
     }
+    .wtm-sidebar {
+      background: var(--sidebar-bg);
+    }
+    .wtm-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .wtm-soft {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+    }
+    .wtm-soft-hover {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+    .wtm-soft-hover:hover {
+      background: var(--card-hover);
+      border-color: var(--border-strong);
+    }
+    .wtm-input {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .wtm-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .wtm-input::placeholder { color: var(--text-muted); }
+    .wtm-divider { border-color: var(--border); }
+    .wtm-text { color: var(--text); }
+    .wtm-hover-text:hover { color: var(--text); }
+    .wtm-secondary { color: var(--text-secondary); }
+    .wtm-muted { color: var(--text-muted); }
+    .wtm-accent-text { color: var(--accent-text); }
+    .wtm-hero-temp { color: var(--hero-temp); }
+    .wtm-hero-stage { background-image: var(--hero-tint); }
+    .wtm-takeaway {
+      background: var(--takeaway-bg);
+      border: 1px solid var(--takeaway-border);
+    }
+    .wtm-snow-banner {
+      background: var(--snow-banner-bg);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: var(--card-shadow);
+    }
+    .wtm-table-head {
+      background: var(--table-head);
+      color: var(--text-muted);
+    }
+    .wtm-row-hover:hover { background: var(--card-soft); }
+
+    /* Pill Tabs */
+    .tab-pill {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      background: transparent;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .tab-pill:hover {
+      color: var(--text);
+      background: var(--card-hover);
+    }
+    .tab-pill[aria-selected="true"],
+    .tab-pill[aria-selected="true"]:hover {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      border-color: transparent;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Segmented toggle buttons */
+    .seg-btn {
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.is-active,
+    .seg-btn.is-active:hover {
+      background: var(--shell-bg);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+    }
+    html.dark .seg-btn.is-active,
+    html.dark .seg-btn.is-active:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    /* Quick pick pills */
+    .qp-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+    .qp-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+    }
+    .qp-btn.is-active,
+    .qp-btn.is-active:hover {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      border-color: transparent;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.22);
+    }
+
+    /* Forecast strip tile */
+    .fc-day-tile {
+      border: 1px solid transparent;
+      background: transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .fc-day-tile:hover {
+      background: var(--card-soft);
+      border-color: var(--border);
+    }
+    .fc-day-tile.is-active {
+      background: var(--card-soft);
+      border-color: var(--border-strong);
+      box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Soft pastel date slider */
     input[type="range"].date-slider {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 10px;
+      height: 8px;
       border-radius: 9999px;
-      background: linear-gradient(90deg, #93c5fd 0%, #60a5fa 18%, #34d399 35%, #fbbf24 52%, #f97316 64%, #f59e0b 78%, #6366f1 92%, #93c5fd 100%);
+      background: linear-gradient(90deg, #9ec5e8 0%, #8fb9e2 18%, #9bd1b8 36%, #f0d38c 52%, #eba97a 65%, #e3be8a 78%, #a9b1e0 91%, #9ec5e8 100%);
       outline: none;
     }
     input[type="range"].date-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 9999px;
-      background: #0f3d5e;
-      border: 3px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(15, 61, 94, 0.35);
+      background: var(--pill-active-bg);
+      border: 3px solid var(--shell-bg);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
       cursor: pointer;
       transition: transform 0.15s ease;
     }
-    input[type="range"].date-slider::-webkit-slider-thumb:hover {
-      transform: scale(1.1);
-    }
+    input[type="range"].date-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
     input[type="range"].date-slider::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 9999px;
-      background: #0f3d5e;
-      border: 3px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(15, 61, 94, 0.35);
+      background: var(--pill-active-bg);
+      border: 3px solid var(--shell-bg);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
       cursor: pointer;
     }
-    .tab-pill[aria-selected="true"] {
-      background: #0f3d5e;
-      color: #ffffff;
-      border-color: #0f3d5e;
-      box-shadow: 0 2px 6px rgba(15, 61, 94, 0.22);
-    }
-    .tab-pill[aria-selected="true"]:hover {
-      background: #12486b;
-      color: #ffffff;
-      border-color: #12486b;
-    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .fade-in { animation: fadeIn 0.22s ease-out; }
@@ -70,485 +309,550 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Native date input & select readability in both themes */
+    select option {
+      background: #ffffff;
+      color: #1f2630;
+    }
+    html.dark select option {
+      background: #141c28;
+      color: #eef2f6;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Top Header -->
-  <header class="coastal-header text-white shadow-md">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0 border border-white/20">
-            <i data-lucide="clock" class="w-5 h-5 text-sky-200"></i>
+<body class="min-h-screen flex flex-col mood-cloud">
+  <!-- Main Centered Container -->
+  <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-10 flex-1 flex flex-col gap-5 sm:gap-6">
+
+    <!-- Airy Floating Top Bar -->
+    <header class="flex flex-col gap-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-2xl wtm-card flex items-center justify-center shrink-0">
+              <i data-lucide="clock" class="w-4 h-4 wtm-accent-text"></i>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight wtm-text truncate">Weather Time Machine</h1>
+              <p class="text-[11px] sm:text-xs wtm-muted truncate" id="header-subtitle">Rolling 45-year archive · 1981–2025</p>
+            </div>
           </div>
-          <div class="min-w-0">
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">Weather Time Machine</h1>
-            <p class="text-xs sm:text-sm text-sky-100/90 truncate" id="header-subtitle">Rolling 45-year weather archive · 1981–2025</p>
+
+          <!-- Mobile compact controls -->
+          <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+            <button type="button" data-theme-toggle class="w-9 h-9 rounded-full wtm-card flex items-center justify-center wtm-secondary wtm-hover-text transition" aria-label="Toggle light or dark theme" title="Toggle theme">
+              <i data-lucide="moon" class="w-4 h-4 theme-icon-moon"></i>
+              <i data-lucide="sun" class="w-4 h-4 theme-icon-sun hidden"></i>
+            </button>
           </div>
         </div>
 
-        <!-- Location Search + Unit Toggle -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
-          <div class="relative flex-1 sm:w-80" id="search-wrapper">
-            <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <!-- Pill Search + Controls -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
+          <div class="relative flex-1 sm:w-80 lg:w-[340px]" id="search-wrapper">
+            <i data-lucide="search" class="w-4 h-4 wtm-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input
               id="location-input"
               type="text"
               autocomplete="off"
               placeholder="Search any city worldwide..."
-              class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+              class="w-full pl-10 pr-9 py-2.5 rounded-full wtm-input text-sm font-medium"
               aria-label="Search any city worldwide"
             />
             <button
               id="clear-search-btn"
               type="button"
-              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 wtm-muted wtm-hover-text p-0.5"
               aria-label="Clear search"
             >
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
             <div
               id="search-results"
-              class="hidden absolute left-0 right-0 mt-1.5 bg-white text-slate-900 rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50 max-h-72 overflow-y-auto"
+              class="hidden absolute left-0 right-0 mt-2 wtm-shell rounded-2xl overflow-hidden z-50 max-h-72 overflow-y-auto"
               role="listbox"
             ></div>
           </div>
 
           <div class="flex items-center justify-between sm:justify-end gap-2">
-            <div class="inline-flex rounded-xl bg-white/15 p-0.5 border border-white/20" role="group" aria-label="Unit system">
-              <button id="unit-metric" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">°C</button>
-              <button id="unit-imperial" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-sky-100 hover:text-white">°F</button>
+            <div class="inline-flex items-center gap-0.5 rounded-full wtm-soft p-1" role="group" aria-label="Unit system">
+              <button id="unit-metric" type="button" class="seg-btn is-active px-3 py-1 rounded-full text-xs font-semibold">°C</button>
+              <button id="unit-imperial" type="button" class="seg-btn px-3 py-1 rounded-full text-xs font-semibold">°F</button>
             </div>
+            <button type="button" data-theme-toggle class="hidden lg:inline-flex w-9 h-9 rounded-full wtm-card items-center justify-center wtm-secondary wtm-hover-text transition shrink-0" aria-label="Toggle light or dark theme" title="Toggle cozy dark mode">
+              <i data-lucide="moon" class="w-4 h-4 theme-icon-moon"></i>
+              <i data-lucide="sun" class="w-4 h-4 theme-icon-sun hidden"></i>
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Location Bar + Quick Picks + Source Badge -->
-      <div class="mt-3.5 pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <span class="text-xs font-medium text-sky-200 shrink-0 mr-1">Quick picks:</span>
+      <!-- Quick Picks + Live Status -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           <div id="quick-picks" class="flex items-center gap-1.5"></div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span id="data-source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-400/20 text-amber-100 border border-amber-300/30">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+          <span id="data-source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium wtm-soft wtm-secondary">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
             <span id="data-source-text">Loading live archive…</span>
           </span>
-          <button id="retry-live-btn" type="button" class="hidden text-xs font-medium text-sky-100 underline underline-offset-2 hover:text-white">
-            Retry live
+          <button id="retry-live-btn" type="button" class="hidden text-[11px] font-semibold wtm-accent-text underline underline-offset-2 hover:opacity-80">
+            Retry
           </button>
         </div>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
-    <!-- Present Weather & Specific Date Lookup Card -->
-    <section id="day-spotlight-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Current weather and specific date lookup">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div class="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-          <div id="spotlight-icon-wrap" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sky-50 border border-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-            <i data-lucide="cloud-sun" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+    <!-- Notice Banner (rate-limit / fallback / errors) -->
+    <div id="location-error" class="hidden rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-700/40 text-amber-900 dark:text-amber-100">
+      <i data-lucide="info" class="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"></i>
+      <span id="location-error-text"></span>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- HERO SPLIT WEATHER SHELL                   -->
+    <!-- ========================================== -->
+    <section id="day-spotlight-card" class="wtm-shell rounded-[28px] sm:rounded-[32px] overflow-hidden grid grid-cols-1 lg:grid-cols-[1.58fr_1fr]" aria-label="Current weather and specific date lookup">
+      <!-- Left Main Stage -->
+      <div class="wtm-hero-stage p-6 sm:p-8 lg:p-9 flex flex-col justify-between gap-7">
+        <!-- Top micro row: City + Date + Status -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 wtm-muted shrink-0"></i>
+            <span id="spotlight-location-name" class="text-sm font-semibold wtm-text truncate">St. John's, Canada</span>
           </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2 mb-0.5">
-              <span id="spotlight-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Right Now</span>
-              </span>
-              <span id="spotlight-location-date" class="text-xs font-medium text-slate-500 truncate">St. John's · Loading…</span>
-            </div>
-            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <p id="spotlight-primary" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">—</p>
-              <p id="spotlight-condition" class="text-sm font-semibold text-slate-600">Fetching live conditions…</p>
-            </div>
-            <div id="spotlight-metrics" class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
-            <p id="spotlight-compare" class="mt-1 text-xs font-medium text-sky-800 hidden"></p>
+          <div class="flex items-center gap-2.5">
+            <span id="spotlight-location-date" class="text-xs font-medium wtm-muted tabular">Loading…</span>
+            <span id="spotlight-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-700/40">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Right Now</span>
+            </span>
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-end lg:flex-col lg:items-end gap-1.5 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-          <label for="day-lookup-input" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Check a specific date</label>
+        <!-- Center Oversized Temperature Display -->
+        <div class="flex flex-col items-center text-center py-2 sm:py-4">
+          <div class="flex items-center justify-center gap-5 sm:gap-7">
+            <p id="spotlight-primary" class="wtm-hero-temp tabular font-semibold tracking-tight leading-none text-7xl sm:text-[6.25rem]">—</p>
+            <div id="spotlight-side-meta" class="flex flex-col items-start gap-2 text-xs sm:text-sm font-medium wtm-secondary text-left"></div>
+          </div>
+          <div class="mt-3.5 flex items-center gap-2">
+            <span id="spotlight-icon-wrap" class="w-7 h-7 rounded-full wtm-soft flex items-center justify-center wtm-accent-text">
+              <i data-lucide="cloud-sun" class="w-4 h-4"></i>
+            </span>
+            <p id="spotlight-condition" class="text-lg sm:text-xl font-medium wtm-secondary">Fetching live conditions…</p>
+          </div>
+          <p id="spotlight-compare" class="hidden mt-3 text-xs font-medium wtm-accent-text px-3 py-1 rounded-full" style="background: var(--accent-soft);"></p>
+        </div>
+
+        <!-- 4 Soft Bento Metrics + 6-Day Forecast Strip -->
+        <div class="space-y-4">
+          <div id="spotlight-metrics" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          <div class="pt-3 border-t wtm-divider">
+            <div id="spotlight-forecast-strip" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Cozy Sidebar: Greeting, Clock, Date Picker & Hourly Grid -->
+      <aside class="wtm-sidebar p-6 sm:p-8 lg:border-l border-t lg:border-t-0 wtm-divider flex flex-col justify-between gap-6">
+        <!-- Greeting & Local Clock -->
+        <div class="text-center space-y-1">
+          <p id="spotlight-greeting" class="text-xl sm:text-2xl font-semibold tracking-tight wtm-text">Good Day</p>
+          <div class="flex items-center justify-center gap-2">
+            <p id="spotlight-clock" class="text-sm sm:text-base font-medium wtm-secondary tabular">—</p>
+            <span id="spotlight-tz" class="hidden text-[11px] font-medium wtm-muted px-2 py-0.5 rounded-full wtm-soft"></span>
+          </div>
+        </div>
+
+        <!-- Time-Travel Date Lookup -->
+        <div class="wtm-card rounded-2xl p-3.5 space-y-2">
+          <label for="day-lookup-input" class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider wtm-muted">
+            <span>Jump to any date</span>
+            <span class="normal-case font-normal tracking-normal">1940 – +16d</span>
+          </label>
           <div class="flex items-center gap-2">
             <input
               id="day-lookup-input"
               type="date"
               min="1940-01-01"
-              class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl wtm-input text-xs sm:text-sm font-medium tabular"
               aria-label="Check weather on a specific date"
             />
             <button
               id="day-lookup-today-btn"
               type="button"
-              class="hidden px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition shadow-sm shrink-0"
+              class="hidden px-3 py-2 rounded-xl text-xs font-semibold transition shrink-0"
+              style="background: var(--pill-active-bg); color: var(--pill-active-text);"
             >
               Now
             </button>
           </div>
         </div>
-      </div>
+
+        <!-- Hourly Forecast 2x3 Grid (or Day Snapshot when viewing distant history) -->
+        <div class="space-y-3">
+          <p id="spotlight-hourly-title" class="text-xs font-semibold uppercase tracking-wider wtm-muted text-center">Hourly Forecast</p>
+          <div id="spotlight-hourly-grid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </aside>
     </section>
 
-    <!-- Module Navigation Tabs -->
-    <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Weather Time Machine modules">
-      <button type="button" role="tab" aria-selected="true" data-tab="birthday" class="tab-pill shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
-        <i data-lucide="cake" class="w-4 h-4"></i>
-        <span>Birthday Weather Replay</span>
-      </button>
-      <button type="button" role="tab" aria-selected="false" data-tab="picnic" class="tab-pill shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
-        <i data-lucide="sun" class="w-4 h-4"></i>
-        <span>Pick a Picnic Weekend</span>
-      </button>
-      <button type="button" role="tab" aria-selected="false" data-tab="snowmageddon" class="tab-pill shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
-        <i data-lucide="snowflake" class="w-4 h-4"></i>
-        <span>Snowmageddon Replay</span>
-      </button>
-      <button type="button" role="tab" aria-selected="false" data-tab="winters" class="tab-pill shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
-        <i data-lucide="trending-up" class="w-4 h-4"></i>
-        <span>Winters Across Decades</span>
-      </button>
-    </nav>
-
-    <!-- Active Location Banner -->
-    <div id="location-error" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-3 text-sm flex items-start gap-2.5">
-      <i data-lucide="info" class="w-4 h-4 mt-0.5 shrink-0 text-amber-600"></i>
-      <span id="location-error-text"></span>
-    </div>
-
     <!-- ========================================== -->
-    <!-- MODULE 1: BIRTHDAY WEATHER REPLAY (PRIMARY) -->
+    <!-- HISTORICAL TIME MACHINE MODULES            -->
     <!-- ========================================== -->
-    <section id="panel-birthday" class="space-y-5 fade-in" role="tabpanel">
-      <!-- Date Slider Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
-          <div>
-            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-700 mb-1">
-              <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-              <span id="birthday-location-label">St. John's, NL, Canada</span>
+    <main class="space-y-5">
+      <!-- Centered / Scrollable Pill Navigation Track -->
+      <div class="flex items-center justify-center sm:justify-between flex-wrap gap-3 pt-1">
+        <div class="hidden sm:block">
+          <p class="text-[11px] font-semibold uppercase tracking-widest wtm-muted">Explore the Archive</p>
+        </div>
+        <nav class="inline-flex items-center gap-1 p-1 rounded-full wtm-card overflow-x-auto no-scrollbar max-w-full" role="tablist" aria-label="Weather Time Machine modules">
+          <button type="button" role="tab" aria-selected="true" data-tab="birthday" class="tab-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
+            <i data-lucide="cake" class="w-3.5 h-3.5"></i>
+            <span>Birthday Replay</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-tab="picnic" class="tab-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+            <span>Picnic Weekend</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-tab="snowmageddon" class="tab-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
+            <i data-lucide="snowflake" class="w-3.5 h-3.5"></i>
+            <span>Snowmageddon</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-tab="winters" class="tab-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+            <span>Winters</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- MODULE 1: BIRTHDAY WEATHER REPLAY -->
+      <section id="panel-birthday" class="space-y-4 sm:space-y-5 fade-in" role="tabpanel">
+        <!-- Date Slider Card -->
+        <div class="wtm-card rounded-[26px] p-5 sm:p-7">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+            <div>
+              <p class="text-xs font-medium wtm-muted mb-1" id="birthday-location-label">St. John's, NL, Canada</p>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight wtm-text" id="selected-date-display">December 18</h2>
+              <p class="text-xs sm:text-sm wtm-secondary mt-0.5">Slide to replay this exact calendar date across <span id="year-count-label" class="font-semibold tabular">45</span> historical years.</p>
             </div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" id="selected-date-display">December 17</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Slide to replay this exact calendar date across <span id="year-count-label">45</span> historical years.</p>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="month-select" class="px-3 py-2 rounded-xl wtm-input text-xs sm:text-sm font-medium" aria-label="Select month"></select>
+              <select id="day-select" class="px-3 py-2 rounded-xl wtm-input text-xs sm:text-sm font-medium tabular" aria-label="Select day"></select>
+              <select id="birth-year-select" class="px-3 py-2 rounded-xl wtm-input text-xs sm:text-sm font-medium tabular" aria-label="Highlight birth year">
+                <option value="">Highlight year</option>
+              </select>
+              <button id="surprise-date-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl wtm-soft-hover text-xs sm:text-sm font-semibold wtm-text">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5 wtm-accent-text"></i>
+                <span>Random</span>
+              </button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
-            <select id="month-select" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" aria-label="Select month"></select>
-            <select id="day-select" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" aria-label="Select day"></select>
-            <select id="birth-year-select" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" aria-label="Highlight birth year">
-              <option value="">Highlight year (optional)</option>
+          <div class="space-y-2.5">
+            <input
+              id="date-slider"
+              type="range"
+              min="1"
+              max="365"
+              value="352"
+              class="date-slider"
+              aria-label="Date slider from January 1 to December 31"
+            />
+            <div class="flex justify-between text-[11px] font-medium wtm-muted px-0.5 select-none">
+              <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+              <span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Soft Surprising Takeaway Card -->
+        <div class="wtm-takeaway rounded-[24px] p-5 sm:p-6 flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-2xl wtm-card flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-semibold uppercase tracking-widest wtm-accent-text mb-1">Highlight from the Archive</p>
+            <p class="text-sm sm:text-[15px] font-medium leading-relaxed wtm-text" id="takeaway-text"></p>
+          </div>
+        </div>
+
+        <!-- Warm / Cold / Windy / Snowy Readout Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="wtm-card rounded-[22px] p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider wtm-muted">Warmest</span>
+              <span class="w-7 h-7 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center">
+                <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <p class="text-2xl font-bold wtm-text tabular" id="stat-warmest-val">—</p>
+            <p class="text-xs wtm-muted mt-1" id="stat-warmest-meta">—</p>
+          </div>
+
+          <div class="wtm-card rounded-[22px] p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider wtm-muted">Coldest</span>
+              <span class="w-7 h-7 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                <i data-lucide="thermometer-snowflake" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <p class="text-2xl font-bold wtm-text tabular" id="stat-coldest-val">—</p>
+            <p class="text-xs wtm-muted mt-1" id="stat-coldest-meta">—</p>
+          </div>
+
+          <div class="wtm-card rounded-[22px] p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider wtm-muted">Windiest</span>
+              <span class="w-7 h-7 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                <i data-lucide="wind" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <p class="text-2xl font-bold wtm-text tabular" id="stat-windiest-val">—</p>
+            <p class="text-xs wtm-muted mt-1" id="stat-windiest-meta">—</p>
+          </div>
+
+          <div class="wtm-card rounded-[22px] p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider wtm-muted" id="stat-snow-title">Snowiest</span>
+              <span class="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <i data-lucide="cloud-snow" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <p class="text-2xl font-bold wtm-text tabular" id="stat-snowiest-val">—</p>
+            <p class="text-xs wtm-muted mt-1" id="stat-snowiest-meta">—</p>
+          </div>
+        </div>
+
+        <!-- Primary Temperature Comparison Chart -->
+        <div class="wtm-card rounded-[26px] p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold wtm-text">Temperature Across Historical Years</h3>
+              <p class="text-xs wtm-muted mt-0.5" id="birthday-chart-subtitle">Comparing daily high temperatures vs. historical average &amp; linear trend</p>
+            </div>
+            <div class="inline-flex rounded-full wtm-soft p-1 self-start sm:self-auto" role="group" aria-label="Temperature metric">
+              <button type="button" data-metric="max" class="metric-btn seg-btn is-active px-3 py-1 rounded-full text-xs font-semibold">High</button>
+              <button type="button" data-metric="mean" class="metric-btn seg-btn px-3 py-1 rounded-full text-xs font-semibold">Mean</button>
+              <button type="button" data-metric="min" class="metric-btn seg-btn px-3 py-1 rounded-full text-xs font-semibold">Low</button>
+            </div>
+          </div>
+
+          <div class="relative h-72 sm:h-80 w-full">
+            <canvas id="birthday-chart"></canvas>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t wtm-divider flex flex-wrap items-center justify-between gap-3 text-xs wtm-muted">
+            <div class="flex flex-wrap items-center gap-4">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#d97757;"></span> Above avg</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#5b8fb9;"></span> Below avg</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#e9b44c;"></span> Highlighted year</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 rounded-full" style="background:var(--text);"></span> Trend</span>
+            </div>
+            <span class="font-semibold wtm-secondary tabular" id="birthday-avg-pill">Average: —</span>
+          </div>
+        </div>
+
+        <!-- Highlighted Year Breakdown -->
+        <div id="highlight-year-card" class="hidden wtm-card rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-amber-400/40">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">Selected Year Spotlight</p>
+            <h4 class="text-base sm:text-lg font-bold wtm-text mt-0.5" id="highlight-year-title"></h4>
+            <p class="text-xs sm:text-sm wtm-secondary mt-1" id="highlight-year-summary"></p>
+          </div>
+          <button id="clear-highlight-btn" type="button" class="self-start sm:self-center text-xs font-semibold wtm-soft-hover wtm-secondary px-3.5 py-1.5 rounded-full">
+            Clear
+          </button>
+        </div>
+      </section>
+
+      <!-- MODULE 2: PICK A PICNIC WEEKEND -->
+      <section id="panel-picnic" class="hidden space-y-4 sm:space-y-5 fade-in" role="tabpanel">
+        <div class="wtm-card rounded-[26px] p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold wtm-text">Pick a Picnic Weekend</h2>
+              <p class="text-xs sm:text-sm wtm-muted mt-0.5" id="picnic-subtitle">Historical weekend comfort scores combining warmth (18–26 °C ideal), dry odds, and calm winds.</p>
+            </div>
+            <select id="picnic-month-filter" class="px-3.5 py-2 rounded-xl wtm-input text-xs sm:text-sm font-medium" aria-label="Filter picnic season">
+              <option value="all">Full Year (Top 12)</option>
+              <option value="1">January</option>
+              <option value="2">February</option>
+              <option value="3">March</option>
+              <option value="4">April</option>
+              <option value="5">May</option>
+              <option value="6">June</option>
+              <option value="7">July</option>
+              <option value="8">August</option>
+              <option value="9">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12">December</option>
             </select>
-            <button id="surprise-date-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-sm font-semibold transition">
-              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-              <span>Random</span>
-            </button>
+          </div>
+
+          <div id="picnic-recommendation" class="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 mb-5 flex items-start gap-3">
+            <i data-lucide="award" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"></i>
+            <div class="text-xs sm:text-sm wtm-text" id="picnic-rec-text"></div>
+          </div>
+
+          <div class="relative h-72 w-full">
+            <canvas id="picnic-chart"></canvas>
           </div>
         </div>
 
-        <div class="space-y-2">
-          <input
-            id="date-slider"
-            type="range"
-            min="1"
-            max="365"
-            value="351"
-            class="date-slider"
-            aria-label="Date slider from January 1 to December 31"
-          />
-          <div class="flex justify-between text-[11px] font-medium text-slate-400 px-0.5 select-none">
-            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
-            <span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+        <div class="wtm-card rounded-[26px] overflow-hidden">
+          <div class="px-5 sm:px-6 py-4 border-b wtm-divider">
+            <h3 class="text-sm font-bold wtm-text">Top Historical Weekends</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="wtm-table-head text-[11px] font-semibold uppercase tracking-wider">
+                <tr>
+                  <th class="px-5 sm:px-6 py-3">Weekend Window</th>
+                  <th class="px-4 py-3">Avg High</th>
+                  <th class="px-4 py-3">Dry Weekend %</th>
+                  <th class="px-4 py-3">Avg Max Wind</th>
+                  <th class="px-5 sm:px-6 py-3 text-right">Score</th>
+                </tr>
+              </thead>
+              <tbody id="picnic-table-body" class="divide-y wtm-divider"></tbody>
+            </table>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Surprising Takeaway Banner -->
-      <div class="rounded-2xl bg-gradient-to-r from-sky-900 via-cyan-900 to-teal-900 text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-        <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-          <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-1">Surprising Takeaway</p>
-          <p class="text-sm sm:text-base font-medium leading-relaxed text-white" id="takeaway-text"></p>
-        </div>
-      </div>
-
-      <!-- Warm / Cold / Windy / Snowy Readout Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500">Warmest Year</span>
-            <span class="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
-              <i data-lucide="flame" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <p class="text-2xl font-extrabold text-slate-900" id="stat-warmest-val">—</p>
-          <p class="text-xs text-slate-500 mt-1" id="stat-warmest-meta">—</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500">Coldest Year</span>
-            <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
-              <i data-lucide="thermometer-snowflake" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <p class="text-2xl font-extrabold text-slate-900" id="stat-coldest-val">—</p>
-          <p class="text-xs text-slate-500 mt-1" id="stat-coldest-meta">—</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500">Windiest Year</span>
-            <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
-              <i data-lucide="wind" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <p class="text-2xl font-extrabold text-slate-900" id="stat-windiest-val">—</p>
-          <p class="text-xs text-slate-500 mt-1" id="stat-windiest-meta">—</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500" id="stat-snow-title">Snowiest Year</span>
-            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <i data-lucide="cloud-snow" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <p class="text-2xl font-extrabold text-slate-900" id="stat-snowiest-val">—</p>
-          <p class="text-xs text-slate-500 mt-1" id="stat-snowiest-meta">—</p>
-        </div>
-      </div>
-
-      <!-- Primary Temperature Comparison Chart -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div>
-            <h3 class="text-lg font-bold text-slate-900">Temperature Across Historical Years</h3>
-            <p class="text-xs text-slate-500 mt-0.5" id="birthday-chart-subtitle">Comparing daily high temperatures vs. historical average &amp; linear trend</p>
-          </div>
-          <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto" role="group" aria-label="Temperature metric">
-            <button type="button" data-metric="max" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">High</button>
-            <button type="button" data-metric="mean" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Mean</button>
-            <button type="button" data-metric="min" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Low</button>
-          </div>
-        </div>
-
-        <div class="relative h-80 w-full">
-          <canvas id="birthday-chart"></canvas>
-        </div>
-
-        <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <div class="flex flex-wrap items-center gap-4">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500"></span> Above average</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Below average</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 ring-2 ring-slate-900"></span> Highlighted year</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-slate-800"></span> Linear trend</span>
-          </div>
-          <span class="font-medium text-slate-700" id="birthday-avg-pill">Average: —</span>
-        </div>
-      </div>
-
-      <!-- Highlighted Year Breakdown (only visible when a birth/target year is chosen) -->
-      <div id="highlight-year-card" class="hidden bg-white rounded-2xl border border-amber-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Selected Year Spotlight</p>
-          <h4 class="text-lg font-extrabold text-slate-900 mt-0.5" id="highlight-year-title"></h4>
-          <p class="text-sm text-slate-600 mt-1" id="highlight-year-summary"></p>
-        </div>
-        <button id="clear-highlight-btn" type="button" class="self-start sm:self-center text-xs font-semibold text-slate-500 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200">
-          Clear
-        </button>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- MODULE 2: PICK A PICNIC WEEKEND            -->
-    <!-- ========================================== -->
-    <section id="panel-picnic" class="hidden space-y-5 fade-in" role="tabpanel">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-xl font-extrabold text-slate-900">Pick a Picnic Weekend</h2>
-            <p class="text-sm text-slate-500 mt-0.5" id="picnic-subtitle">Historical weekend comfort scores combining warmth (18–26 °C ideal), dry odds, and calm winds.</p>
-          </div>
-          <select id="picnic-month-filter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" aria-label="Filter picnic season">
-            <option value="all">Full Year (Top 12)</option>
-            <option value="1">January</option>
-            <option value="2">February</option>
-            <option value="3">March</option>
-            <option value="4">April</option>
-            <option value="5">May</option>
-            <option value="6">June</option>
-            <option value="7">July</option>
-            <option value="8">August</option>
-            <option value="9">September</option>
-            <option value="10">October</option>
-            <option value="11">November</option>
-            <option value="12">December</option>
-          </select>
-        </div>
-
-        <div id="picnic-recommendation" class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 mb-5 flex items-start gap-3">
-          <i data-lucide="award" class="w-5 h-5 text-emerald-700 shrink-0 mt-0.5"></i>
-          <div class="text-sm text-emerald-950" id="picnic-rec-text"></div>
-        </div>
-
-        <div class="relative h-72 w-full">
-          <canvas id="picnic-chart"></canvas>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100">
-          <h3 class="text-sm font-bold text-slate-900">Top Historical Weekends</h3>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th class="px-5 py-3">Weekend Window</th>
-                <th class="px-4 py-3">Avg High</th>
-                <th class="px-4 py-3">Dry Weekend %</th>
-                <th class="px-4 py-3">Avg Max Wind</th>
-                <th class="px-5 py-3 text-right">Picnic Score</th>
-              </tr>
-            </thead>
-            <tbody id="picnic-table-body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- MODULE 3: SNOWMAGEDDON REPLAY              -->
-    <!-- ========================================== -->
-    <section id="panel-snowmageddon" class="hidden space-y-5 fade-in" role="tabpanel">
-      <!-- Verified St. John's Benchmark Card -->
-      <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-sky-950 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div class="space-y-1.5">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-400/20 text-indigo-200 border border-indigo-300/30">
-              Verified St. John's Benchmark · Jan 17–18, 2020
-            </span>
-            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Snowmageddon 2020</h2>
-            <p class="text-sm text-slate-200/90 max-w-2xl">
-              Environment Canada measured a record daily snowfall of <strong>76.2 cm</strong> at St. John's International Airport (78 cm storm total), surpassing the April 5, 1999 airport record of 68.4 cm. Surrounding areas recorded 93 cm (Mount Pearl) and 91 cm (Paradise), with peak gusts reaching 105–134 km/h in St. John's.
-            </p>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5 shrink-0 sm:w-56">
-            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
-              <p class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">YYT Daily Record</p>
-              <p class="text-xl font-extrabold mt-0.5" id="bench-yyt-snow">76.2 cm</p>
+      <!-- MODULE 3: SNOWMAGEDDON REPLAY -->
+      <section id="panel-snowmageddon" class="hidden space-y-4 sm:space-y-5 fade-in" role="tabpanel">
+        <div class="wtm-snow-banner text-white rounded-[26px] p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5">
+            <div class="space-y-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/10 text-sky-100 border border-white/15">
+                Verified St. John's Benchmark · Jan 17–18, 2020
+              </span>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Snowmageddon 2020</h2>
+              <p class="text-xs sm:text-sm text-slate-200/85 max-w-2xl leading-relaxed">
+                Environment Canada measured a record daily snowfall of <strong class="text-white">76.2 cm</strong> at St. John's International Airport (78 cm storm total), surpassing the April 5, 1999 record of 68.4 cm. Surrounding areas recorded 93 cm (Mount Pearl) and 91 cm (Paradise), with peak gusts reaching 105–134 km/h.
+              </p>
             </div>
-            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
-              <p class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Mount Pearl</p>
-              <p class="text-xl font-extrabold mt-0.5" id="bench-mp-snow">93 cm</p>
-            </div>
-            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
-              <p class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Mar 8, 2024</p>
-              <p class="text-xl font-extrabold mt-0.5" id="bench-2024-snow">53 cm</p>
-            </div>
-            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
-              <p class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Feb 13, 1894</p>
-              <p class="text-xl font-extrabold mt-0.5" id="bench-1894-snow">101.6 cm</p>
+            <div class="grid grid-cols-2 gap-2.5 shrink-0 sm:w-56">
+              <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
+                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">YYT Daily</p>
+                <p class="text-lg font-bold mt-0.5 tabular" id="bench-yyt-snow">76.2 cm</p>
+              </div>
+              <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
+                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">Mount Pearl</p>
+                <p class="text-lg font-bold mt-0.5 tabular" id="bench-mp-snow">93 cm</p>
+              </div>
+              <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
+                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">Mar 8, 2024</p>
+                <p class="text-lg font-bold mt-0.5 tabular" id="bench-2024-snow">53 cm</p>
+              </div>
+              <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
+                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">Feb 13, 1894</p>
+                <p class="text-lg font-bold mt-0.5 tabular" id="bench-1894-snow">101.6 cm</p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-lg font-bold text-slate-900">Top Single-Day Storms in Selected Location</h3>
-            <p class="text-xs text-slate-500 mt-0.5" id="snow-chart-subtitle">Largest daily snowfall events recorded in the archive</p>
+        <div class="wtm-card rounded-[26px] p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold wtm-text">Top Single-Day Storms</h3>
+              <p class="text-xs wtm-muted mt-0.5" id="snow-chart-subtitle">Largest daily snowfall events recorded in the archive</p>
+            </div>
+            <span id="snow-summary-pill" class="text-xs font-semibold px-3 py-1 rounded-full wtm-soft wtm-accent-text self-start sm:self-auto"></span>
           </div>
-          <span id="snow-summary-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700"></span>
+          <div class="relative h-72 w-full">
+            <canvas id="snow-chart"></canvas>
+          </div>
         </div>
-        <div class="relative h-72 w-full">
-          <canvas id="snow-chart"></canvas>
-        </div>
-      </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100">
-          <h3 class="text-sm font-bold text-slate-900">Biggest Snow &amp; Storm Events</h3>
+        <div class="wtm-card rounded-[26px] overflow-hidden">
+          <div class="px-5 sm:px-6 py-4 border-b wtm-divider">
+            <h3 class="text-sm font-bold wtm-text">Biggest Snow &amp; Storm Events</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="wtm-table-head text-[11px] font-semibold uppercase tracking-wider">
+                <tr>
+                  <th class="px-5 sm:px-6 py-3">Date</th>
+                  <th class="px-4 py-3" id="snow-col-header">Snowfall</th>
+                  <th class="px-4 py-3">Max Gust / Wind</th>
+                  <th class="px-4 py-3">High / Low</th>
+                  <th class="px-5 sm:px-6 py-3 text-right">Context</th>
+                </tr>
+              </thead>
+              <tbody id="snow-table-body" class="divide-y wtm-divider"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th class="px-5 py-3">Date</th>
-                <th class="px-4 py-3" id="snow-col-header">Snowfall</th>
-                <th class="px-4 py-3">Max Gust / Wind</th>
-                <th class="px-4 py-3">High / Low Temp</th>
-                <th class="px-5 py-3 text-right">Context</th>
-              </tr>
-            </thead>
-            <tbody id="snow-table-body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ========================================== -->
-    <!-- MODULE 4: WINTERS ACROSS DECADES           -->
-    <!-- ========================================== -->
-    <section id="panel-winters" class="hidden space-y-5 fade-in" role="tabpanel">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-xs font-semibold text-slate-500">Oldest vs. Latest Decade</p>
-          <p class="text-2xl font-extrabold text-slate-900 mt-1" id="winter-temp-delta">—</p>
-          <p class="text-xs text-slate-500 mt-1" id="winter-temp-delta-meta">Dec–Feb mean temperature shift</p>
+      <!-- MODULE 4: WINTERS ACROSS DECADES -->
+      <section id="panel-winters" class="hidden space-y-4 sm:space-y-5 fade-in" role="tabpanel">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div class="wtm-card rounded-[22px] p-4 sm:p-5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider wtm-muted">Oldest vs. Latest Decade</p>
+            <p class="text-2xl font-bold wtm-text mt-1.5 tabular" id="winter-temp-delta">—</p>
+            <p class="text-xs wtm-muted mt-1" id="winter-temp-delta-meta">Dec–Feb mean temperature shift</p>
+          </div>
+          <div class="wtm-card rounded-[22px] p-4 sm:p-5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider wtm-muted">Average Winter Snowfall</p>
+            <p class="text-2xl font-bold wtm-text mt-1.5 tabular" id="winter-snow-avg">—</p>
+            <p class="text-xs wtm-muted mt-1" id="winter-snow-meta">Per Dec–Feb season</p>
+          </div>
+          <div class="wtm-card rounded-[22px] p-4 sm:p-5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider wtm-muted">Coldest Winter Season</p>
+            <p class="text-2xl font-bold wtm-text mt-1.5 tabular" id="winter-coldest-val">—</p>
+            <p class="text-xs wtm-muted mt-1" id="winter-coldest-meta">—</p>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-xs font-semibold text-slate-500">Average Winter Snowfall</p>
-          <p class="text-2xl font-extrabold text-slate-900 mt-1" id="winter-snow-avg">—</p>
-          <p class="text-xs text-slate-500 mt-1" id="winter-snow-meta">Per Dec–Feb season</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-xs font-semibold text-slate-500">Coldest Winter Season</p>
-          <p class="text-2xl font-extrabold text-slate-900 mt-1" id="winter-coldest-val">—</p>
-          <p class="text-xs text-slate-500 mt-1" id="winter-coldest-meta">—</p>
-        </div>
-      </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="mb-4">
-          <h2 class="text-xl font-extrabold text-slate-900" id="winters-heading">Winters Across Decades (Dec–Feb)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Comparing average winter temperature and total seasonal snowfall across decades.</p>
+        <div class="wtm-card rounded-[26px] p-5 sm:p-7">
+          <div class="mb-5">
+            <h2 class="text-lg sm:text-xl font-bold wtm-text" id="winters-heading">Winters Across Decades (Dec–Feb)</h2>
+            <p class="text-xs wtm-muted mt-0.5">Comparing average winter temperature and total seasonal snowfall across decades.</p>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="winters-chart"></canvas>
+          </div>
         </div>
-        <div class="relative h-80 w-full">
-          <canvas id="winters-chart"></canvas>
-        </div>
-      </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100">
-          <h3 class="text-sm font-bold text-slate-900">Decadal Winter Summary</h3>
+        <div class="wtm-card rounded-[26px] overflow-hidden">
+          <div class="px-5 sm:px-6 py-4 border-b wtm-divider">
+            <h3 class="text-sm font-bold wtm-text">Decadal Winter Summary</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="wtm-table-head text-[11px] font-semibold uppercase tracking-wider">
+                <tr>
+                  <th class="px-5 sm:px-6 py-3">Decade</th>
+                  <th class="px-4 py-3">Mean Temp</th>
+                  <th class="px-4 py-3">Avg Snowfall</th>
+                  <th class="px-4 py-3" id="winters-mild-header">Mild Days (&gt; 5°C)</th>
+                  <th class="px-5 sm:px-6 py-3 text-right">Years</th>
+                </tr>
+              </thead>
+              <tbody id="winters-table-body" class="divide-y wtm-divider"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th class="px-5 py-3">Decade</th>
-                <th class="px-4 py-3">Mean Winter Temp</th>
-                <th class="px-4 py-3">Avg Seasonal Snow</th>
-                <th class="px-4 py-3" id="winters-mild-header">Mild Days (&gt; 5°C)</th>
-                <th class="px-5 py-3 text-right">Years Sampled</th>
-              </tr>
-            </thead>
-            <tbody id="winters-table-body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
 
-  <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-200/70">
-    <p>Powered by Open-Meteo Archive &amp; Geocoding APIs (ERA5, CC BY 4.0) with automatic NASA POWER (MERRA-2) live fallback and St. John's Environment Canada 1991–2020 reference dataset.</p>
-    <p id="footer-coords" class="font-mono text-[11px]">47.5615°N, 52.7126°W · America/St_Johns</p>
-  </footer>
+    <!-- Quiet Minimal Footer -->
+    <footer class="pt-4 mt-2 border-t wtm-divider text-[11px] sm:text-xs wtm-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <p>Data from Open-Meteo (Forecast &amp; ERA5, CC BY 4.0), NASA POWER (MERRA-2), and Environment Canada 1991–2020 normals.</p>
+      <p id="footer-coords" class="font-mono text-[11px] shrink-0">47.5615°N, 52.7126°W · America/St_Johns</p>
+    </footer>
+  </div>
 
   <script>
     (function () {
@@ -850,23 +1154,115 @@
         return { slope, intercept };
       }
 
+      function fmtTempWhole(c) {
+        if (c == null || Number.isNaN(c)) return '—';
+        const val = state.units === 'imperial' ? (c * 9 / 5 + 32) : c;
+        return `${Math.round(val)}°`;
+      }
+
+      function isDarkTheme() {
+        return document.documentElement.classList.contains('dark');
+      }
+
+      function syncThemeIcons() {
+        const dark = isDarkTheme();
+        document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', dark));
+        document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', !dark));
+      }
+
+      function toggleTheme() {
+        const nextDark = !isDarkTheme();
+        document.documentElement.classList.toggle('dark', nextDark);
+        try { localStorage.setItem('wtm_theme', nextDark ? 'dark' : 'light'); } catch {}
+        syncThemeIcons();
+        refreshAll();
+      }
+
+      function getChartPalette() {
+        const dark = isDarkTheme();
+        return {
+          warm: dark ? 'rgba(229, 134, 102, 0.88)' : 'rgba(217, 119, 87, 0.84)',
+          cool: dark ? 'rgba(110, 162, 204, 0.85)' : 'rgba(91, 143, 185, 0.82)',
+          highlight: '#e9b44c',
+          highlightBorder: dark ? '#f8fafc' : '#1f2630',
+          trend: dark ? '#e8eef5' : '#1f2630',
+          avg: dark ? '#7c8999' : '#8a96a6',
+          grid: dark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(148, 163, 184, 0.22)',
+          tick: dark ? '#9aa6b5' : '#6b7685',
+          tooltipBg: dark ? '#111924' : '#1f2630',
+          picnicTop: dark ? '#34d399' : '#2f856b',
+          picnicBar: dark ? 'rgba(110, 162, 204, 0.82)' : 'rgba(91, 143, 185, 0.80)',
+          snowPeak: dark ? '#818cf8' : '#3d5a80',
+          snowBar: dark ? 'rgba(129, 140, 248, 0.62)' : 'rgba(98, 125, 164, 0.78)',
+          winterSnow: dark ? 'rgba(124, 161, 214, 0.65)' : 'rgba(98, 132, 178, 0.76)',
+          winterTemp: dark ? '#e58666' : '#d97757'
+        };
+      }
+
+      function applyWeatherMood(code, snowCm, precipMm) {
+        let mood = 'mood-cloud';
+        if (code != null) {
+          if (code === 0 || code === 1) mood = 'mood-clear';
+          else if ((code >= 71 && code <= 77) || code === 85 || code === 86) mood = 'mood-snow';
+          else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) mood = 'mood-rain';
+        } else if (snowCm >= 1) {
+          mood = 'mood-snow';
+        } else if (precipMm >= 2) {
+          mood = 'mood-rain';
+        }
+        document.body.classList.remove('mood-clear', 'mood-cloud', 'mood-rain', 'mood-snow');
+        document.body.classList.add(mood);
+      }
+
+      function getGreetingForHour(hh) {
+        if (hh < 12) return 'Good Morning';
+        if (hh < 17) return 'Good Afternoon';
+        return 'Good Evening';
+      }
+
+      function formatClockTime(isoDateTime) {
+        if (!isoDateTime || !isoDateTime.includes('T')) return '—';
+        const [, timePart] = isoDateTime.split('T');
+        const [hhStr, mmStr] = timePart.split(':');
+        let hh = parseInt(hhStr, 10);
+        const suffix = hh >= 12 ? 'PM' : 'AM';
+        hh = hh % 12 || 12;
+        return `${hh}:${mmStr} ${suffix}`;
+      }
+
+      function formatHourShort(hh) {
+        const suffix = hh >= 12 ? 'PM' : 'AM';
+        return `${hh % 12 || 12} ${suffix}`;
+      }
+
+      function shortConditionWord(label) {
+        if (!label) return 'Calm';
+        if (label.includes('Thunder')) return 'Storm';
+        if (label.includes('Snow')) return 'Snow';
+        if (label.includes('Drizzle')) return 'Drizzle';
+        if (label.includes('Rain')) return 'Rainy';
+        if (label.includes('Fog')) return 'Foggy';
+        if (label.includes('Partly')) return 'Partly';
+        if (label.includes('Overcast')) return 'Cloudy';
+        if (label.includes('Clear') || label.includes('Mainly')) return 'Clear';
+        return label.split(' ')[0];
+      }
+
       function setSourceBadge(mode, label) {
         state.dataSource = mode;
         const badge = document.getElementById('data-source-badge');
         const text = document.getElementById('data-source-text');
         const retryBtn = document.getElementById('retry-live-btn');
         text.textContent = label;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium wtm-soft wtm-secondary';
         if (mode === 'live') {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-400/20 text-emerald-100 border border-emerald-300/30';
-          badge.firstElementChild.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+          badge.firstElementChild.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
           retryBtn.classList.add('hidden');
         } else if (mode === 'loading') {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-400/20 text-sky-100 border border-sky-300/30';
-          badge.firstElementChild.className = 'w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse';
+          badge.firstElementChild.className = 'w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse';
           retryBtn.classList.add('hidden');
         } else {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-400/20 text-amber-100 border border-amber-300/30';
-          badge.firstElementChild.className = 'w-1.5 h-1.5 rounded-full bg-amber-300';
+          badge.firstElementChild.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
           retryBtn.classList.remove('hidden');
         }
       }
@@ -1092,7 +1488,7 @@
 
       async function fetchCurrentAndForecast(loc) {
         const tz = encodeURIComponent(loc.timezone || 'auto');
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}&past_days=7&forecast_days=16`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}&past_days=7&forecast_days=16`;
         const res = await fetchWithTimeout(url, 9000);
         if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
         const data = await res.json();
@@ -1118,12 +1514,25 @@
             provider: 'Open-Meteo'
           });
         }
+        const hourly = [];
+        if (data.hourly && Array.isArray(data.hourly.time)) {
+          for (let i = 0; i < data.hourly.time.length; i++) {
+            const temp = data.hourly.temperature_2m?.[i];
+            if (temp == null) continue;
+            hourly.push({
+              time: data.hourly.time[i],
+              temp,
+              code: data.hourly.weather_code?.[i] ?? null
+            });
+          }
+        }
         return {
           fetchedAt: Date.now(),
           tzAbbr: data.timezone_abbreviation || '',
           todayStr: (data.current.time || '').slice(0, 10) || toIsoDate(new Date()),
           current: data.current,
-          dailyMap
+          dailyMap,
+          hourly
         };
       }
 
@@ -1343,14 +1752,14 @@
       function setSpotlightIcon(iconName, tone) {
         const wrap = document.getElementById('spotlight-icon-wrap');
         const tones = {
-          emerald: 'bg-emerald-50 border-emerald-100 text-emerald-700',
-          sky: 'bg-sky-50 border-sky-100 text-sky-700',
-          indigo: 'bg-indigo-50 border-indigo-100 text-indigo-700',
-          amber: 'bg-amber-50 border-amber-100 text-amber-700'
+          emerald: 'text-emerald-600 dark:text-emerald-400',
+          sky: 'wtm-accent-text',
+          indigo: 'text-indigo-600 dark:text-indigo-400',
+          amber: 'text-amber-600 dark:text-amber-400'
         };
-        wrap.className = `w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border flex items-center justify-center shrink-0 ${tones[tone] || tones.sky}`;
+        wrap.className = `w-7 h-7 rounded-full wtm-soft flex items-center justify-center shrink-0 ${tones[tone] || tones.sky}`;
         const spin = iconName === 'loader-2' ? ' animate-spin' : '';
-        wrap.innerHTML = `<i data-lucide="${iconName}" class="w-6 h-6 sm:w-7 sm:h-7${spin}"></i>`;
+        wrap.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4${spin}"></i>`;
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
           window.lucide.createIcons({ nodes: [wrap] });
         }
@@ -1359,40 +1768,174 @@
       function setSpotlightBadge(text, tone, pulse = false) {
         const el = document.getElementById('spotlight-badge');
         const styles = {
-          emerald: ['bg-emerald-50 text-emerald-700 border-emerald-200', 'bg-emerald-500'],
-          sky: ['bg-sky-50 text-sky-700 border-sky-200', 'bg-sky-500'],
-          indigo: ['bg-indigo-50 text-indigo-700 border-indigo-200', 'bg-indigo-500'],
-          amber: ['bg-amber-50 text-amber-800 border-amber-200', 'bg-amber-500']
+          emerald: ['bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-700/40', 'bg-emerald-500'],
+          sky: ['bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-700/40', 'bg-sky-500'],
+          indigo: ['bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-700/40', 'bg-indigo-500'],
+          amber: ['bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200/70 dark:border-amber-700/40', 'bg-amber-500']
         };
         const [boxCls, dotCls] = styles[tone] || styles.sky;
-        el.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${boxCls}`;
+        el.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${boxCls}`;
         el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotCls} ${pulse ? 'animate-pulse' : ''}"></span><span>${escapeHtml(text)}</span>`;
+      }
+
+      function renderBentoTiles(tiles) {
+        const metricsEl = document.getElementById('spotlight-metrics');
+        metricsEl.innerHTML = tiles.map(t => `
+          <div class="wtm-soft rounded-2xl p-3 sm:p-3.5 text-left">
+            <p class="text-[10px] font-semibold uppercase tracking-wider wtm-muted truncate">${escapeHtml(t.label)}</p>
+            <p class="text-base sm:text-lg font-bold wtm-text mt-0.5 tabular truncate">${escapeHtml(t.value)}</p>
+            <p class="text-[11px] wtm-muted mt-0.5 truncate">${escapeHtml(t.sub || '')}</p>
+          </div>
+        `).join('');
+      }
+
+      function renderForecastStrip(fc) {
+        const stripEl = document.getElementById('spotlight-forecast-strip');
+        if (!fc || !fc.dailyMap || !fc.dailyMap.size) {
+          stripEl.innerHTML = '';
+          return;
+        }
+        const todayStr = fc.todayStr;
+        const upcoming = [...fc.dailyMap.values()]
+          .filter(r => r.date >= todayStr)
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .slice(0, 6);
+        const wdNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        stripEl.innerHTML = upcoming.map(r => {
+          const isToday = r.date === todayStr;
+          const isActive = state.selectedDate ? state.selectedDate === r.date : isToday;
+          const dt = new Date(Date.UTC(r.year, r.month - 1, r.day));
+          const dayLabel = isToday ? 'Today' : wdNames[dt.getUTCDay()];
+          const info = wmoToInfo(r.weatherCode);
+          return `
+            <button type="button" data-fc-date="${r.date}" data-fc-today="${isToday ? '1' : '0'}" class="fc-day-tile ${isActive ? 'is-active' : ''} rounded-2xl py-2.5 px-1.5 flex flex-col items-center gap-1 text-center cursor-pointer">
+              <span class="text-[11px] font-semibold ${isActive ? 'wtm-text' : 'wtm-secondary'}">${dayLabel}</span>
+              <i data-lucide="${info.icon}" class="w-4 h-4 wtm-accent-text my-0.5"></i>
+              <span class="text-sm font-bold wtm-text tabular">${fmtTempWhole(r.max)}</span>
+              <span class="text-[10px] wtm-muted truncate max-w-full">${escapeHtml(shortConditionWord(info.label))}</span>
+            </button>
+          `;
+        }).join('');
+        stripEl.querySelectorAll('[data-fc-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (btn.dataset.fcToday === '1') selectSpecificDate('');
+            else selectSpecificDate(btn.dataset.fcDate);
+          });
+        });
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons({ nodes: [stripEl] });
+        }
+      }
+
+      function renderHourlyOrSnapshot(fc, rec, dateStr) {
+        const titleEl = document.getElementById('spotlight-hourly-title');
+        const gridEl = document.getElementById('spotlight-hourly-grid');
+
+        if (fc && Array.isArray(fc.hourly) && fc.hourly.length) {
+          let slice = [];
+          if (!dateStr) {
+            const curHourPrefix = (fc.current?.time || '').slice(0, 13);
+            const startIdx = Math.max(0, fc.hourly.findIndex(h => h.time.slice(0, 13) >= curHourPrefix));
+            slice = fc.hourly.slice(startIdx, startIdx + 6);
+            titleEl.textContent = 'Hourly Forecast';
+          } else {
+            const dayHours = fc.hourly.filter(h => h.time.startsWith(dateStr));
+            if (dayHours.length) {
+              const targetHours = [6, 9, 12, 15, 18, 21];
+              slice = targetHours.map(th => dayHours.find(h => parseInt(h.time.slice(11, 13), 10) === th)).filter(Boolean);
+              if (slice.length < 4) slice = dayHours.filter((_, i) => i % 4 === 0).slice(0, 6);
+              titleEl.textContent = 'Hourly Outlook';
+            }
+          }
+          if (slice.length) {
+            gridEl.className = 'grid grid-cols-3 gap-2';
+            gridEl.innerHTML = slice.map((h, idx) => {
+              const hh = parseInt(h.time.slice(11, 13), 10);
+              const label = (!dateStr && idx === 0) ? 'Now' : formatHourShort(hh);
+              const info = wmoToInfo(h.code);
+              return `
+                <div class="wtm-card rounded-2xl py-2.5 px-2 flex flex-col items-center gap-0.5 text-center">
+                  <span class="text-[10px] font-semibold wtm-muted">${label}</span>
+                  <span class="text-sm sm:text-base font-bold wtm-text tabular mt-0.5">${fmtTempWhole(h.temp)}</span>
+                  <span class="text-[10px] wtm-muted truncate max-w-full">${escapeHtml(shortConditionWord(info.label))}</span>
+                </div>
+              `;
+            }).join('');
+            return;
+          }
+        }
+
+        titleEl.textContent = 'Day Snapshot';
+        gridEl.className = 'grid grid-cols-2 gap-2';
+        if (rec) {
+          const cells = [
+            { k: 'High', v: fmtTemp(rec.max) },
+            { k: 'Low', v: fmtTemp(rec.min) },
+            { k: 'Mean', v: fmtTemp(rec.mean) },
+            { k: rec.snow >= 0.5 ? 'Snow' : 'Precip', v: rec.snow >= 0.5 ? fmtSnow(rec.snow) : fmtPrecip(rec.precip) },
+            { k: 'Max Wind', v: fmtWind(rec.wind) },
+            { k: 'Source', v: rec.provider || (state.dataSource === 'live' ? 'Archive' : 'Reference') }
+          ];
+          gridEl.innerHTML = cells.map(c => `
+            <div class="wtm-card rounded-2xl py-2.5 px-3 text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wider wtm-muted">${escapeHtml(c.k)}</p>
+              <p class="text-xs sm:text-sm font-bold wtm-text tabular mt-0.5 truncate">${escapeHtml(c.v)}</p>
+            </div>
+          `).join('');
+        } else {
+          gridEl.innerHTML = '<div class="col-span-2 wtm-card rounded-2xl py-5 px-3 text-center text-xs wtm-muted">Select any date to view details.</div>';
+        }
       }
 
       function renderDaySpotlight() {
         const loc = state.location;
         const cKey = coordKey(loc);
         const fc = state.forecastCache.get(cKey);
+        const locNameEl = document.getElementById('spotlight-location-name');
         const locDateEl = document.getElementById('spotlight-location-date');
         const primaryEl = document.getElementById('spotlight-primary');
+        const sideMetaEl = document.getElementById('spotlight-side-meta');
         const condEl = document.getElementById('spotlight-condition');
-        const metricsEl = document.getElementById('spotlight-metrics');
         const compareEl = document.getElementById('spotlight-compare');
+        const greetingEl = document.getElementById('spotlight-greeting');
+        const clockEl = document.getElementById('spotlight-clock');
+        const tzEl = document.getElementById('spotlight-tz');
+
+        locNameEl.textContent = formatLocationLabel(loc);
+        renderForecastStrip(fc);
+
+        const setSideMeta = (items) => {
+          sideMetaEl.innerHTML = items.map(it => `
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <i data-lucide="${it.icon}" class="w-4 h-4 wtm-muted shrink-0"></i>
+              <span class="tabular">${escapeHtml(it.text)}</span>
+            </span>
+          `).join('');
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons({ nodes: [sideMetaEl] });
+          }
+        };
 
         // Mode A: Specific selected date
         if (state.selectedDate) {
           const dateStr = state.selectedDate;
           const prettyDate = formatIsoDateLong(dateStr);
           const todayStr = fc?.todayStr || toIsoDate(new Date());
-          locDateEl.textContent = `${loc.name} · ${prettyDate}`;
+          locDateEl.textContent = prettyDate;
+          primaryEl.className = 'wtm-hero-temp tabular font-semibold tracking-tight leading-none text-5xl sm:text-6xl';
 
           if (state.spotlightLoading) {
             setSpotlightBadge('Looking up', 'sky', true);
             setSpotlightIcon('loader-2', 'sky');
             primaryEl.textContent = '…';
+            sideMetaEl.innerHTML = '';
             condEl.textContent = `Fetching weather for ${prettyDate}…`;
-            metricsEl.innerHTML = '';
+            renderBentoTiles([]);
             compareEl.classList.add('hidden');
+            greetingEl.textContent = 'Time Traveling';
+            clockEl.textContent = prettyDate;
+            tzEl.classList.add('hidden');
+            renderHourlyOrSnapshot(null, null, dateStr);
             return;
           }
 
@@ -1400,9 +1943,14 @@
             setSpotlightBadge(dateStr > todayStr ? 'Out of Range' : 'Unavailable', 'amber');
             setSpotlightIcon('calendar-x', 'amber');
             primaryEl.textContent = '—';
+            sideMetaEl.innerHTML = '';
             condEl.textContent = state.spotlightMessage || state.spotlightError;
-            metricsEl.innerHTML = '';
+            renderBentoTiles([]);
             compareEl.classList.add('hidden');
+            greetingEl.textContent = dateStr > todayStr ? 'Beyond Forecast' : 'No Record';
+            clockEl.textContent = prettyDate;
+            tzEl.classList.add('hidden');
+            renderHourlyOrSnapshot(null, null, dateStr);
             return;
           }
 
@@ -1411,9 +1959,11 @@
           if (!rec) {
             setSpotlightBadge('Selected Date', 'sky');
             primaryEl.textContent = '—';
+            sideMetaEl.innerHTML = '';
             condEl.textContent = `No data loaded for ${prettyDate}.`;
-            metricsEl.innerHTML = '';
+            renderBentoTiles([]);
             compareEl.classList.add('hidden');
+            renderHourlyOrSnapshot(fc, null, dateStr);
             return;
           }
 
@@ -1423,23 +1973,27 @@
           const tone = isToday ? 'emerald' : isFuture ? 'indigo' : 'sky';
           setSpotlightBadge(badgeLabel, tone, isToday);
           setSpotlightIcon(inferDayIcon(rec), tone);
+          applyWeatherMood(rec.weatherCode, rec.snow, rec.precip);
 
-          primaryEl.textContent = `${fmtTemp(rec.max)} / ${fmtTemp(rec.min)}`;
+          primaryEl.textContent = `${fmtTempWhole(rec.max)} / ${fmtTempWhole(rec.min)}`;
+          setSideMeta([
+            { icon: 'wind', text: fmtWind(rec.wind) },
+            { icon: rec.snow >= 0.5 ? 'snowflake' : 'droplets', text: rec.snow >= 0.5 ? fmtSnow(rec.snow) : fmtPrecip(rec.precip) }
+          ]);
+
           const condText = rec.weatherCode != null
             ? wmoToInfo(rec.weatherCode).label
             : rec.note
               ? rec.note
-              : (rec.snow >= 1 ? 'Snowy day' : rec.precip >= 2 ? 'Wet day' : 'Dry / settled day');
-          const provSuffix = rec.provider ? ` · ${rec.provider}` : '';
-          condEl.textContent = `${condText}${provSuffix}`;
+              : (rec.snow >= 1 ? 'Snowy day' : rec.precip >= 2 ? 'Wet day' : 'Dry & settled');
+          condEl.textContent = condText;
 
-          const items = [
-            `<span><strong>Mean:</strong> ${fmtTemp(rec.mean)}</span>`,
-            `<span><strong>Max Wind:</strong> ${fmtWind(rec.wind)}${rec.gust > rec.wind + 1 ? ` (gust ${fmtWind(rec.gust)})` : ''}</span>`
-          ];
-          if (rec.snow >= 0.5) items.push(`<span><strong>Snowfall:</strong> ${fmtSnow(rec.snow)}</span>`);
-          else items.push(`<span><strong>Precip:</strong> ${fmtPrecip(rec.precip)}</span>`);
-          metricsEl.innerHTML = items.join('');
+          renderBentoTiles([
+            { label: 'Daily High', value: fmtTemp(rec.max), sub: `Low ${fmtTemp(rec.min, false)}` },
+            { label: 'Daily Mean', value: fmtTemp(rec.mean), sub: '24-hour average' },
+            { label: rec.snow >= 0.5 ? 'Snowfall' : 'Precipitation', value: rec.snow >= 0.5 ? fmtSnow(rec.snow) : fmtPrecip(rec.precip), sub: rec.snow >= 0.5 ? `Total precip ${fmtPrecip(rec.precip)}` : 'Liquid total' },
+            { label: 'Max Wind', value: fmtWind(rec.gust), sub: rec.gust > rec.wind + 1 ? `Sustained ${fmtWind(rec.wind)}` : 'Peak wind speed' }
+          ]);
 
           const cmp = computeArchiveComparison(rec.month, rec.day, rec.max);
           if (cmp) {
@@ -1448,32 +2002,47 @@
           } else {
             compareEl.classList.add('hidden');
           }
+
+          greetingEl.textContent = isFuture ? 'Forecast Outlook' : isToday ? "Today's Outlook" : 'Historical Replay';
+          clockEl.textContent = prettyDate;
+          if (rec.provider) {
+            tzEl.textContent = rec.provider;
+            tzEl.classList.remove('hidden');
+          } else {
+            tzEl.classList.add('hidden');
+          }
+          renderHourlyOrSnapshot(fc, rec, dateStr);
           return;
         }
 
         // Mode B: Present / Live Current Weather
+        primaryEl.className = 'wtm-hero-temp tabular font-semibold tracking-tight leading-none text-7xl sm:text-[6.25rem]';
         if (fc && fc.current) {
           const cur = fc.current;
           const info = wmoToInfo(cur.weather_code);
-          const obsStr = formatLocalObsTime(cur.time);
+          const obsDatePart = (cur.time || '').slice(0, 10);
+          const obsHour = cur.time && cur.time.includes('T') ? parseInt(cur.time.slice(11, 13), 10) : new Date().getHours();
+          const todayRow = fc.dailyMap.get(fc.todayStr);
+
           setSpotlightBadge('Right Now · Live', 'emerald', true);
           setSpotlightIcon(info.icon, 'emerald');
-          locDateEl.textContent = `${loc.name} · ${obsStr}${fc.tzAbbr ? ` ${fc.tzAbbr}` : ''}`;
-          primaryEl.textContent = fmtTemp(cur.temperature_2m);
+          applyWeatherMood(cur.weather_code, todayRow?.snow || 0, cur.precipitation || 0);
+
+          locDateEl.textContent = obsDatePart ? formatIsoDateLong(obsDatePart) : '';
+          primaryEl.textContent = fmtTempWhole(cur.temperature_2m);
           condEl.textContent = info.label;
 
-          const todayRow = fc.dailyMap.get(fc.todayStr);
-          const items = [];
-          if (cur.apparent_temperature != null) items.push(`<span><strong>Feels like:</strong> ${fmtTemp(cur.apparent_temperature)}</span>`);
-          if (todayRow) items.push(`<span><strong>Today:</strong> H ${fmtTemp(todayRow.max, false)} / L ${fmtTemp(todayRow.min, false)}</span>`);
-          if (cur.wind_speed_10m != null) {
-            const gustTxt = cur.wind_gusts_10m != null && cur.wind_gusts_10m > cur.wind_speed_10m + 2 ? ` (gust ${fmtWind(cur.wind_gusts_10m)})` : '';
-            items.push(`<span><strong>Wind:</strong> ${fmtWind(cur.wind_speed_10m)}${gustTxt}</span>`);
-          }
-          if (cur.relative_humidity_2m != null) items.push(`<span><strong>Humidity:</strong> ${Math.round(cur.relative_humidity_2m)}%</span>`);
-          if (todayRow && todayRow.snow >= 0.5) items.push(`<span><strong>Today's Snow:</strong> ${fmtSnow(todayRow.snow)}</span>`);
-          else if (todayRow && todayRow.precip >= 0.5) items.push(`<span><strong>Today's Precip:</strong> ${fmtPrecip(todayRow.precip)}</span>`);
-          metricsEl.innerHTML = items.join('');
+          setSideMeta([
+            { icon: 'wind', text: fmtWind(cur.wind_speed_10m) },
+            { icon: 'droplets', text: cur.relative_humidity_2m != null ? `${Math.round(cur.relative_humidity_2m)}%` : '—' }
+          ]);
+
+          renderBentoTiles([
+            { label: 'Feels Like', value: fmtTemp(cur.apparent_temperature), sub: `Actual ${fmtTemp(cur.temperature_2m, false)}` },
+            { label: "Today's Range", value: todayRow ? `${fmtTempWhole(todayRow.max)} / ${fmtTempWhole(todayRow.min)}` : '—', sub: 'High / Low' },
+            { label: todayRow && todayRow.snow >= 0.5 ? "Today's Snow" : "Today's Precip", value: todayRow ? (todayRow.snow >= 0.5 ? fmtSnow(todayRow.snow) : fmtPrecip(todayRow.precip)) : fmtPrecip(cur.precipitation), sub: cur.precipitation > 0 ? `Now ${fmtPrecip(cur.precipitation)}/h` : 'Light / dry now' },
+            { label: 'Wind Gusts', value: cur.wind_gusts_10m != null ? fmtWind(cur.wind_gusts_10m) : fmtWind(cur.wind_speed_10m), sub: `Sustained ${fmtWind(cur.wind_speed_10m)}` }
+          ]);
 
           const cmp = todayRow ? computeArchiveComparison(todayRow.month, todayRow.day, todayRow.max) : '';
           if (cmp) {
@@ -1482,22 +2051,42 @@
           } else {
             compareEl.classList.add('hidden');
           }
+
+          greetingEl.textContent = getGreetingForHour(obsHour);
+          clockEl.textContent = formatClockTime(cur.time);
+          if (fc.tzAbbr) {
+            tzEl.textContent = fc.tzAbbr;
+            tzEl.classList.remove('hidden');
+          } else {
+            tzEl.classList.add('hidden');
+          }
+          renderHourlyOrSnapshot(fc, todayRow, '');
         } else if (state.spotlightLoading) {
-          setSpotlightBadge('Right Now', 'sky', true);
+          setSpotlightBadge('Loading', 'sky', true);
           setSpotlightIcon('loader-2', 'sky');
-          locDateEl.textContent = `${loc.name} · Fetching local time…`;
+          locDateEl.textContent = 'Updating…';
           primaryEl.textContent = '…';
-          condEl.textContent = `Loading live current weather for ${loc.name}…`;
-          metricsEl.innerHTML = '';
+          sideMetaEl.innerHTML = '';
+          condEl.textContent = `Fetching live weather for ${loc.name}…`;
+          renderBentoTiles([]);
           compareEl.classList.add('hidden');
+          greetingEl.textContent = getGreetingForHour(new Date().getHours());
+          clockEl.textContent = '…';
+          tzEl.classList.add('hidden');
+          renderHourlyOrSnapshot(null, null, '');
         } else {
-          setSpotlightBadge('Current Weather', 'amber');
+          setSpotlightBadge('Offline', 'amber');
           setSpotlightIcon('cloud-off', 'amber');
-          locDateEl.textContent = `${loc.name}`;
+          locDateEl.textContent = '';
           primaryEl.textContent = '—';
+          sideMetaEl.innerHTML = '';
           condEl.textContent = state.spotlightError || 'Live current weather unavailable.';
-          metricsEl.innerHTML = '';
+          renderBentoTiles([]);
           compareEl.classList.add('hidden');
+          greetingEl.textContent = getGreetingForHour(new Date().getHours());
+          clockEl.textContent = '—';
+          tzEl.classList.add('hidden');
+          renderHourlyOrSnapshot(null, null, '');
         }
       }
 
@@ -1643,17 +2232,17 @@
           if (document.getElementById('location-input').value.trim() !== trimmed) return;
           const results = data.results || [];
           if (!results.length) {
-            box.innerHTML = `<div class="px-4 py-3 text-sm text-slate-500">No cities matched "${escapeHtml(trimmed)}".</div>`;
+            box.innerHTML = `<div class="px-4 py-3 text-sm wtm-muted">No cities matched "${escapeHtml(trimmed)}".</div>`;
             box.classList.remove('hidden');
             return;
           }
           box.innerHTML = results.map((r, idx) => `
-            <button type="button" data-idx="${idx}" class="search-option w-full text-left px-4 py-2.5 hover:bg-sky-50 flex items-center justify-between gap-3 border-b border-slate-100 last:border-b-0 transition">
+            <button type="button" data-idx="${idx}" class="search-option w-full text-left px-4 py-2.5 wtm-row-hover flex items-center justify-between gap-3 border-b wtm-divider last:border-b-0 transition">
               <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(r.name)}</p>
-                <p class="text-xs text-slate-500 truncate">${escapeHtml([r.admin1, r.country].filter(Boolean).join(', '))}</p>
+                <p class="text-sm font-semibold wtm-text truncate">${escapeHtml(r.name)}</p>
+                <p class="text-xs wtm-muted truncate">${escapeHtml([r.admin1, r.country].filter(Boolean).join(', '))}</p>
               </div>
-              <span class="text-[11px] font-mono text-slate-400 shrink-0">${r.latitude.toFixed(1)}°, ${r.longitude.toFixed(1)}°</span>
+              <span class="text-[11px] font-mono wtm-muted shrink-0">${r.latitude.toFixed(1)}°, ${r.longitude.toFixed(1)}°</span>
             </button>
           `).join('');
           box.classList.remove('hidden');
@@ -1682,9 +2271,9 @@
           );
           if (localMatches.length) {
             box.innerHTML = localMatches.map((r, idx) => `
-              <button type="button" data-idx="${idx}" class="search-local w-full text-left px-4 py-2.5 hover:bg-sky-50 flex items-center justify-between border-b border-slate-100 last:border-b-0">
-                <span class="text-sm font-semibold text-slate-900">${formatLocationLabel(r)}</span>
-                <span class="text-[11px] text-slate-400">Quick pick</span>
+              <button type="button" data-idx="${idx}" class="search-local w-full text-left px-4 py-2.5 wtm-row-hover flex items-center justify-between border-b wtm-divider last:border-b-0">
+                <span class="text-sm font-semibold wtm-text">${escapeHtml(formatLocationLabel(r))}</span>
+                <span class="text-[11px] wtm-muted">Quick pick</span>
               </button>
             `).join('');
             box.querySelectorAll('.search-local').forEach(btn => {
@@ -1696,7 +2285,7 @@
               });
             });
           } else {
-            box.innerHTML = `<div class="px-4 py-3 text-xs text-slate-500">Live city search is unavailable right now. Try a quick pick above.</div>`;
+            box.innerHTML = `<div class="px-4 py-3 text-xs wtm-muted">Live city search is unavailable right now. Try a quick pick above.</div>`;
           }
           box.classList.remove('hidden');
         }
@@ -1758,7 +2347,7 @@
         document.getElementById('stat-windiest-meta').textContent = `gust in ${windiest.year} (max ${fmtWind(windiest.wind)})`;
 
         const hasSnow = snowiest.snow >= 0.5;
-        document.getElementById('stat-snow-title').textContent = hasSnow ? 'Snowiest Year' : 'Wettest Year';
+        document.getElementById('stat-snow-title').textContent = hasSnow ? 'Snowiest' : 'Wettest';
         document.getElementById('stat-snowiest-val').textContent = hasSnow ? fmtSnow(snowiest.snow) : fmtPrecip(wettest.precip);
         document.getElementById('stat-snowiest-meta').textContent = hasSnow
           ? `in ${snowiest.year} (${dayRows.filter(r => r.snow >= 1).length} snowy yrs)`
@@ -1816,11 +2405,12 @@
         const barData = dayRows.map(r => toDisp(r[metricKey]));
         const trendData = dayRows.map((_, i) => toDisp(reg.intercept + reg.slope * i));
         const avgDisp = toDisp(avgC);
+        const pal = getChartPalette();
         const bgColors = dayRows.map(r => {
-          if (String(r.year) === String(state.highlightYear)) return '#f59e0b';
-          return r[metricKey] >= avgC ? 'rgba(234, 88, 12, 0.82)' : 'rgba(2, 132, 199, 0.78)';
+          if (String(r.year) === String(state.highlightYear)) return pal.highlight;
+          return r[metricKey] >= avgC ? pal.warm : pal.cool;
         });
-        const borderColors = dayRows.map(r => String(r.year) === String(state.highlightYear) ? '#0f172a' : 'transparent');
+        const borderColors = dayRows.map(r => String(r.year) === String(state.highlightYear) ? pal.highlightBorder : 'transparent');
         const borderWidths = dayRows.map(r => String(r.year) === String(state.highlightYear) ? 2 : 0);
 
         if (typeof Chart === 'undefined') return;
@@ -1837,14 +2427,14 @@
                 backgroundColor: bgColors,
                 borderColor: borderColors,
                 borderWidth: borderWidths,
-                borderRadius: 4,
+                borderRadius: 6,
                 order: 2
               },
               {
                 type: 'line',
                 label: 'Linear Trend',
                 data: trendData,
-                borderColor: '#0f172a',
+                borderColor: pal.trend,
                 borderWidth: 2,
                 pointRadius: 0,
                 tension: 0,
@@ -1855,7 +2445,7 @@
                 type: 'line',
                 label: 'Historical Avg',
                 data: labels.map(() => avgDisp),
-                borderColor: '#64748b',
+                borderColor: pal.avg,
                 borderWidth: 1.5,
                 borderDash: [5, 5],
                 pointRadius: 0,
@@ -1872,8 +2462,9 @@
             plugins: {
               legend: { display: false },
               tooltip: {
-                backgroundColor: '#0f172a',
+                backgroundColor: pal.tooltipBg,
                 padding: 10,
+                cornerRadius: 12,
                 callbacks: {
                   title: items => `${dateLabel}, ${items[0].label}`,
                   afterBody: items => {
@@ -1893,11 +2484,14 @@
             scales: {
               x: {
                 grid: { display: false },
-                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12, font: { size: 11 } }
+                border: { display: false },
+                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12, color: pal.tick, font: { size: 11 } }
               },
               y: {
-                grid: { color: '#e2e8f0' },
+                grid: { color: pal.grid },
+                border: { display: false },
                 ticks: {
+                  color: pal.tick,
                   font: { size: 11 },
                   callback: v => `${v}°`
                 }
@@ -1976,18 +2570,19 @@
 
         const tbody = document.getElementById('picnic-table-body');
         tbody.innerHTML = scored.map(item => `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="px-5 py-3 font-semibold text-slate-900">${item.label}</td>
-            <td class="px-4 py-3 text-slate-700">${fmtTemp(item.avgMax)}</td>
-            <td class="px-4 py-3 text-slate-700">${Math.round(item.dryPct)}%</td>
-            <td class="px-4 py-3 text-slate-700">${fmtWind(item.avgWind)}</td>
-            <td class="px-5 py-3 text-right">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${item.score >= 70 ? 'bg-emerald-100 text-emerald-800' : item.score >= 55 ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-700'}">${item.score}/100</span>
+          <tr class="wtm-row-hover transition">
+            <td class="px-5 sm:px-6 py-3 font-semibold wtm-text">${item.label}</td>
+            <td class="px-4 py-3 wtm-secondary tabular">${fmtTemp(item.avgMax)}</td>
+            <td class="px-4 py-3 wtm-secondary tabular">${Math.round(item.dryPct)}%</td>
+            <td class="px-4 py-3 wtm-secondary tabular">${fmtWind(item.avgWind)}</td>
+            <td class="px-5 sm:px-6 py-3 text-right">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular ${item.score >= 70 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : item.score >= 55 ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300' : 'wtm-soft wtm-secondary'}">${item.score}/100</span>
             </td>
           </tr>
         `).join('');
 
         if (typeof Chart === 'undefined') return;
+        const pal = getChartPalette();
         const ctx = document.getElementById('picnic-chart').getContext('2d');
         if (charts.picnic) charts.picnic.destroy();
         charts.picnic = new Chart(ctx, {
@@ -1997,17 +2592,21 @@
             datasets: [{
               label: 'Picnic Score',
               data: scored.map(s => s.score),
-              backgroundColor: scored.map((_, i) => i === 0 ? '#059669' : '#0284c7'),
-              borderRadius: 6
+              backgroundColor: scored.map((_, i) => i === 0 ? pal.picnicTop : pal.picnicBar),
+              borderRadius: 8
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            animation: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { backgroundColor: pal.tooltipBg, padding: 10, cornerRadius: 12 }
+            },
             scales: {
-              x: { grid: { display: false }, ticks: { font: { size: 11 } } },
-              y: { beginAtZero: true, max: 100, grid: { color: '#e2e8f0' } }
+              x: { grid: { display: false }, border: { display: false }, ticks: { color: pal.tick, font: { size: 11 } } },
+              y: { beginAtZero: true, max: 100, grid: { color: pal.grid }, border: { display: false }, ticks: { color: pal.tick, font: { size: 11 } } }
             }
           }
         });
@@ -2041,12 +2640,12 @@
 
         const tbody = document.getElementById('snow-table-body');
         tbody.innerHTML = topStorms.map(s => `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="px-5 py-3 font-semibold text-slate-900 whitespace-nowrap">${s.date}</td>
-            <td class="px-4 py-3 font-bold text-indigo-700 whitespace-nowrap">${usingSnow ? fmtSnow(s.snow) : fmtPrecip(s.precip)}</td>
-            <td class="px-4 py-3 text-slate-700 whitespace-nowrap">${fmtWind(s.gust)}</td>
-            <td class="px-4 py-3 text-slate-700 whitespace-nowrap">${fmtTemp(s.max, false)} / ${fmtTemp(s.min, false)}</td>
-            <td class="px-5 py-3 text-right text-xs text-slate-500">${s.note || (s.gust >= 90 ? 'Severe wind storm' : 'Major storm')}</td>
+          <tr class="wtm-row-hover transition">
+            <td class="px-5 sm:px-6 py-3 font-semibold wtm-text whitespace-nowrap tabular">${s.date}</td>
+            <td class="px-4 py-3 font-semibold wtm-accent-text whitespace-nowrap tabular">${usingSnow ? fmtSnow(s.snow) : fmtPrecip(s.precip)}</td>
+            <td class="px-4 py-3 wtm-secondary whitespace-nowrap tabular">${fmtWind(s.gust)}</td>
+            <td class="px-4 py-3 wtm-secondary whitespace-nowrap tabular">${fmtTemp(s.max, false)} / ${fmtTemp(s.min, false)}</td>
+            <td class="px-5 sm:px-6 py-3 text-right text-xs wtm-muted">${escapeHtml(s.note || (s.gust >= 90 ? 'Severe wind storm' : 'Major storm'))}</td>
           </tr>
         `).join('');
 
@@ -2054,6 +2653,7 @@
         const toDispPrecip = p => state.units === 'imperial' ? +(p / 25.4).toFixed(2) : +p.toFixed(1);
 
         if (typeof Chart === 'undefined') return;
+        const pal = getChartPalette();
         const isStJohns = isStJohnsLocation(state.location);
         const ctx = document.getElementById('snow-chart').getContext('2d');
         if (charts.snow) charts.snow.destroy();
@@ -2064,17 +2664,21 @@
             datasets: [{
               label: usingSnow ? (state.units === 'imperial' ? 'Snowfall (in)' : 'Snowfall (cm)') : (state.units === 'imperial' ? 'Rain (in)' : 'Rain (mm)'),
               data: topStorms.map(s => usingSnow ? toDispSnow(s.snow) : toDispPrecip(s.precip)),
-              backgroundColor: topStorms.map(s => (isStJohns && s.date === '2020-01-17') ? '#4338ca' : '#6366f1'),
-              borderRadius: 6
+              backgroundColor: topStorms.map(s => (isStJohns && s.date === '2020-01-17') ? pal.snowPeak : pal.snowBar),
+              borderRadius: 8
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            animation: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { backgroundColor: pal.tooltipBg, padding: 10, cornerRadius: 12 }
+            },
             scales: {
-              x: { grid: { display: false }, ticks: { maxRotation: 30, font: { size: 11 } } },
-              y: { beginAtZero: true, grid: { color: '#e2e8f0' } }
+              x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 30, color: pal.tick, font: { size: 11 } } },
+              y: { beginAtZero: true, grid: { color: pal.grid }, border: { display: false }, ticks: { color: pal.tick, font: { size: 11 } } }
             }
           }
         });
@@ -2148,12 +2752,12 @@
 
         const tbody = document.getElementById('winters-table-body');
         tbody.innerHTML = decades.map(d => `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="px-5 py-3 font-bold text-slate-900">${d.label}</td>
-            <td class="px-4 py-3 text-slate-700">${fmtTemp(d.avgTemp)}</td>
-            <td class="px-4 py-3 text-indigo-700 font-semibold">${fmtSnow(d.avgSnow)}</td>
-            <td class="px-4 py-3 text-slate-700">${Math.round(d.avgMild)} days</td>
-            <td class="px-5 py-3 text-right text-slate-500">${d.count}</td>
+          <tr class="wtm-row-hover transition">
+            <td class="px-5 sm:px-6 py-3 font-semibold wtm-text">${d.label}</td>
+            <td class="px-4 py-3 wtm-secondary tabular">${fmtTemp(d.avgTemp)}</td>
+            <td class="px-4 py-3 wtm-accent-text font-semibold tabular">${fmtSnow(d.avgSnow)}</td>
+            <td class="px-4 py-3 wtm-secondary tabular">${Math.round(d.avgMild)} days</td>
+            <td class="px-5 sm:px-6 py-3 text-right wtm-muted tabular">${d.count}</td>
           </tr>
         `).join('');
 
@@ -2161,6 +2765,7 @@
         const toDispS = s => state.units === 'imperial' ? +(s / 2.54).toFixed(1) : +s.toFixed(1);
 
         if (typeof Chart === 'undefined') return;
+        const pal = getChartPalette();
         const ctx = document.getElementById('winters-chart').getContext('2d');
         if (charts.winters) charts.winters.destroy();
         charts.winters = new Chart(ctx, {
@@ -2171,17 +2776,17 @@
                 type: 'bar',
                 label: state.units === 'imperial' ? 'Avg Snowfall (in)' : 'Avg Snowfall (cm)',
                 data: decades.map(d => toDispS(d.avgSnow)),
-                backgroundColor: 'rgba(99, 102, 241, 0.75)',
-                borderRadius: 6,
+                backgroundColor: pal.winterSnow,
+                borderRadius: 8,
                 yAxisID: 'ySnow'
               },
               {
                 type: 'line',
                 label: state.units === 'imperial' ? 'Mean Temp (°F)' : 'Mean Temp (°C)',
                 data: decades.map(d => toDispT(d.avgTemp)),
-                borderColor: '#ea580c',
-                backgroundColor: '#ea580c',
-                borderWidth: 3,
+                borderColor: pal.winterTemp,
+                backgroundColor: pal.winterTemp,
+                borderWidth: 2.5,
                 pointRadius: 5,
                 tension: 0.25,
                 yAxisID: 'yTemp'
@@ -2193,19 +2798,26 @@
             maintainAspectRatio: false,
             animation: false,
             interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { labels: { color: pal.tick, usePointStyle: true, boxWidth: 8 } },
+              tooltip: { backgroundColor: pal.tooltipBg, padding: 10, cornerRadius: 12 }
+            },
             scales: {
-              x: { grid: { display: false } },
+              x: { grid: { display: false }, border: { display: false }, ticks: { color: pal.tick } },
               yTemp: {
                 type: 'linear',
                 position: 'left',
-                grid: { color: '#e2e8f0' },
-                ticks: { callback: v => `${v}°` }
+                grid: { color: pal.grid },
+                border: { display: false },
+                ticks: { color: pal.tick, callback: v => `${v}°` }
               },
               ySnow: {
                 type: 'linear',
                 position: 'right',
                 beginAtZero: true,
-                grid: { drawOnChartArea: false }
+                grid: { drawOnChartArea: false },
+                border: { display: false },
+                ticks: { color: pal.tick }
               }
             }
           }
@@ -2234,7 +2846,7 @@
         const container = document.getElementById('quick-picks');
         container.innerHTML = QUICK_PICKS.map((p, idx) => {
           const active = Math.abs(p.latitude - state.location.latitude) < 0.1 && Math.abs(p.longitude - state.location.longitude) < 0.1;
-          return `<button type="button" data-idx="${idx}" class="quick-pick-btn shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold transition border ${active ? 'bg-white text-slate-900 border-white shadow-sm' : 'bg-white/10 text-sky-100 border-white/20 hover:bg-white/20'}">${p.name}</button>`;
+          return `<button type="button" data-idx="${idx}" class="quick-pick-btn qp-btn ${active ? 'is-active' : ''} shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold">${escapeHtml(p.name)}</button>`;
         }).join('');
         container.querySelectorAll('.quick-pick-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2316,8 +2928,7 @@
           btn.addEventListener('click', () => {
             state.metric = btn.dataset.metric;
             document.querySelectorAll('.metric-btn').forEach(b => {
-              const active = b.dataset.metric === state.metric;
-              b.className = `metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+              b.classList.toggle('is-active', b.dataset.metric === state.metric);
             });
             renderBirthdayReplay();
           });
@@ -2326,15 +2937,20 @@
         // Unit toggle
         document.getElementById('unit-metric').addEventListener('click', () => {
           state.units = 'metric';
-          document.getElementById('unit-metric').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
-          document.getElementById('unit-imperial').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-sky-100 hover:text-white';
+          document.getElementById('unit-metric').classList.add('is-active');
+          document.getElementById('unit-imperial').classList.remove('is-active');
           refreshAll();
         });
         document.getElementById('unit-imperial').addEventListener('click', () => {
           state.units = 'imperial';
-          document.getElementById('unit-imperial').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
-          document.getElementById('unit-metric').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-sky-100 hover:text-white';
+          document.getElementById('unit-imperial').classList.add('is-active');
+          document.getElementById('unit-metric').classList.remove('is-active');
           refreshAll();
+        });
+
+        // Theme toggle (light / cozy dark)
+        document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+          btn.addEventListener('click', toggleTheme);
         });
 
         // Picnic filter
@@ -2389,6 +3005,7 @@
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
+      syncThemeIcons();
       loadLocationData(QUICK_PICKS[0]);
     })();
   </script>
