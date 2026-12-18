@@ -390,8 +390,8 @@
       </div>
 
       <!-- Quick Picks + Live Status -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 flex-wrap py-0.5">
           <div id="quick-picks" class="flex items-center gap-1.5"></div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -1237,14 +1237,15 @@
 
       function shortConditionWord(label) {
         if (!label) return 'Calm';
-        if (label.includes('Thunder')) return 'Storm';
-        if (label.includes('Snow')) return 'Snow';
-        if (label.includes('Drizzle')) return 'Drizzle';
-        if (label.includes('Rain')) return 'Rainy';
-        if (label.includes('Fog')) return 'Foggy';
-        if (label.includes('Partly')) return 'Partly';
-        if (label.includes('Overcast')) return 'Cloudy';
-        if (label.includes('Clear') || label.includes('Mainly')) return 'Clear';
+        const l = label.toLowerCase();
+        if (l.includes('thunder')) return 'Storm';
+        if (l.includes('snow')) return 'Snow';
+        if (l.includes('drizzle')) return 'Drizzle';
+        if (l.includes('rain')) return 'Rainy';
+        if (l.includes('fog')) return 'Foggy';
+        if (l.includes('partly')) return 'Partly';
+        if (l.includes('overcast')) return 'Cloudy';
+        if (l.includes('clear') || l.includes('mainly')) return 'Clear';
         return label.split(' ')[0];
       }
 
