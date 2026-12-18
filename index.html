@@ -55,7 +55,13 @@
     .tab-pill[aria-selected="true"] {
       background: #0f3d5e;
       color: #ffffff;
+      border-color: #0f3d5e;
       box-shadow: 0 2px 6px rgba(15, 61, 94, 0.22);
+    }
+    .tab-pill[aria-selected="true"]:hover {
+      background: #12486b;
+      color: #ffffff;
+      border-color: #12486b;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -632,6 +638,7 @@
 
       let activeRequestId = 0;
       let activeAbortController = null;
+      let lastFailedLocation = null;
       let lastYearOptionsKey = '';
       let lastDaySelectMonth = 0;
 
@@ -788,6 +795,7 @@
 
         const key = cacheKey(loc);
         if (!forceRefresh && state.cache.has(key)) {
+          lastFailedLocation = null;
           const cached = state.cache.get(key);
           state.rows = cached.rows;
           document.getElementById('header-subtitle').textContent = `Historical weather archive · ${cached.minYear}–${cached.maxYear}`;
@@ -851,6 +859,7 @@
             throw new Error('No valid temperature observations returned');
           }
 
+          lastFailedLocation = null;
           const minYear = rows[0].year;
           const maxYear = rows[rows.length - 1].year;
           state.cache.set(key, { rows, minYear, maxYear });
@@ -863,11 +872,13 @@
           clearTimeout(timer);
           if (requestId !== activeRequestId) return;
           if (isStJohns) {
+            lastFailedLocation = loc;
             state.rows = fallbackStJohns;
             document.getElementById('header-subtitle').textContent = `St. John's reference dataset · ${START_YEAR}–${END_YEAR}`;
             setSourceBadge('fallback', 'Reference Dataset (Offline Fallback)');
             showNotice("Live Open-Meteo archive couldn't be reached right now, so you're viewing the built-in St. John's reference dataset anchored to Environment Canada 1991–2020 climate normals and documented storms. Click Retry live to reconnect.");
           } else {
+            lastFailedLocation = loc;
             if (hadRows) {
               state.location = prevLocation;
               applyLocationHeader(prevLocation);
@@ -1621,7 +1632,7 @@
 
         // Retry live
         document.getElementById('retry-live-btn').addEventListener('click', () => {
-          loadLocationData(state.location, true);
+          loadLocationData(lastFailedLocation || state.location, true);
         });
       }
 
