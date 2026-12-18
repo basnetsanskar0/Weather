@@ -1220,6 +1220,75 @@
         return 'Good Evening';
       }
 
+      function getCityNowParts(loc, fc) {
+        const tz = (fc?.timezone && fc.timezone !== 'auto')
+          ? fc.timezone
+          : (loc?.timezone && loc.timezone !== 'auto' ? loc.timezone : '');
+        const format12h = (h, m) => `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+        if (tz) {
+          try {
+            const parts = new Intl.DateTimeFormat('en-US', {
+              timeZone: tz,
+              year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', minute: '2-digit', hour12: false
+            }).formatToParts(new Date());
+            const get = t => parts.find(p => p.type === t)?.value;
+            const y = get('year'), mo = get('month'), d = get('day');
+            const rawH = parseInt(get('hour'), 10);
+            const h = rawH === 24 ? 0 : rawH;
+            const m = parseInt(get('minute'), 10);
+            if (y && mo && d && !Number.isNaN(h) && !Number.isNaN(m)) {
+              return { dateStr: `${y}-${mo}-${d}`, hour: h, minute: m, clockStr: format12h(h, m) };
+            }
+          } catch {}
+        }
+        if (typeof fc?.utcOffsetSeconds === 'number') {
+          const dt = new Date(Date.now() + fc.utcOffsetSeconds * 1000);
+          const h = dt.getUTCHours(), m = dt.getUTCMinutes();
+          const dateStr = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+          return { dateStr, hour: h, minute: m, clockStr: format12h(h, m) };
+        }
+        return null;
+      }
+
+      function updateLiveClock() {
+        if (state.selectedDate) return;
+        const fc = state.forecastCache.get(coordKey(state.location));
+        const live = getCityNowParts(state.location, fc);
+        if (!live) return;
+        document.getElementById('spotlight-clock').textContent = live.clockStr;
+        document.getElementById('spotlight-greeting').textContent = getGreetingForHour(live.hour);
+        document.getElementById('spotlight-location-date').textContent = formatIsoDateLong(live.dateStr);
+      }
+
+      let liveClockTimer = null;
+      function startLiveClockAndAutoRefresh() {
+        const tick = () => {
+          updateLiveClock();
+          if (!document.hidden && !state.selectedDate) {
+            const fc = state.forecastCache.get(coordKey(state.location));
+            if (fc && (Date.now() - fc.fetchedAt) >= 15 * 60 * 1000) {
+              loadCurrentAndForecast(state.location, true);
+            }
+          }
+          const nowMs = Date.now();
+          const delay = Math.max(1000, 60000 - (nowMs % 60000) + 50);
+          liveClockTimer = setTimeout(tick, delay);
+        };
+        if (liveClockTimer) clearTimeout(liveClockTimer);
+        const nowMs = Date.now();
+        liveClockTimer = setTimeout(tick, Math.max(1000, 60000 - (nowMs % 60000) + 50));
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) return;
+          updateLiveClock();
+          const fc = state.forecastCache.get(coordKey(state.location));
+          if (!fc || (Date.now() - fc.fetchedAt) >= 15 * 60 * 1000) {
+            loadCurrentAndForecast(state.location, true);
+          }
+        });
+      }
+
       function formatClockTime(isoDateTime) {
         if (!isoDateTime || !isoDateTime.includes('T')) return '—';
         const [, timePart] = isoDateTime.split('T');
@@ -1529,6 +1598,8 @@
         }
         return {
           fetchedAt: Date.now(),
+          timezone: data.timezone || (loc.timezone && loc.timezone !== 'auto' ? loc.timezone : ''),
+          utcOffsetSeconds: typeof data.utc_offset_seconds === 'number' ? data.utc_offset_seconds : null,
           tzAbbr: data.timezone_abbreviation || '',
           todayStr: (data.current.time || '').slice(0, 10) || toIsoDate(new Date()),
           current: data.current,
@@ -2006,6 +2077,7 @@
 
           greetingEl.textContent = isFuture ? 'Forecast Outlook' : isToday ? "Today's Outlook" : 'Historical Replay';
           clockEl.textContent = prettyDate;
+          clockEl.removeAttribute('title');
           if (rec.provider) {
             tzEl.textContent = rec.provider;
             tzEl.classList.remove('hidden');
@@ -2029,7 +2101,8 @@
           setSpotlightIcon(info.icon, 'emerald');
           applyWeatherMood(cur.weather_code, todayRow?.snow || 0, cur.precipitation || 0);
 
-          locDateEl.textContent = obsDatePart ? formatIsoDateLong(obsDatePart) : '';
+          const liveNow = getCityNowParts(loc, fc);
+          locDateEl.textContent = liveNow ? formatIsoDateLong(liveNow.dateStr) : (obsDatePart ? formatIsoDateLong(obsDatePart) : '');
           primaryEl.textContent = fmtTempWhole(cur.temperature_2m);
           condEl.textContent = info.label;
 
@@ -2053,8 +2126,10 @@
             compareEl.classList.add('hidden');
           }
 
-          greetingEl.textContent = getGreetingForHour(obsHour);
-          clockEl.textContent = formatClockTime(cur.time);
+          greetingEl.textContent = getGreetingForHour(liveNow ? liveNow.hour : obsHour);
+          clockEl.textContent = liveNow ? liveNow.clockStr : formatClockTime(cur.time);
+          const obsClock = formatClockTime(cur.time);
+          if (obsClock && obsClock !== '—') clockEl.title = `Latest weather reading: ${obsClock}`;
           if (fc.tzAbbr) {
             tzEl.textContent = fc.tzAbbr;
             tzEl.classList.remove('hidden');
@@ -2071,8 +2146,9 @@
           condEl.textContent = `Fetching live weather for ${loc.name}…`;
           renderBentoTiles([]);
           compareEl.classList.add('hidden');
-          greetingEl.textContent = getGreetingForHour(new Date().getHours());
-          clockEl.textContent = '…';
+          const liveLoad = getCityNowParts(loc, fc);
+          greetingEl.textContent = getGreetingForHour(liveLoad ? liveLoad.hour : new Date().getHours());
+          clockEl.textContent = liveLoad ? liveLoad.clockStr : '…';
           tzEl.classList.add('hidden');
           renderHourlyOrSnapshot(null, null, '');
         } else {
@@ -2084,8 +2160,9 @@
           condEl.textContent = state.spotlightError || 'Live current weather unavailable.';
           renderBentoTiles([]);
           compareEl.classList.add('hidden');
-          greetingEl.textContent = getGreetingForHour(new Date().getHours());
-          clockEl.textContent = '—';
+          const liveOff = getCityNowParts(loc, fc);
+          greetingEl.textContent = getGreetingForHour(liveOff ? liveOff.hour : new Date().getHours());
+          clockEl.textContent = liveOff ? liveOff.clockStr : '—';
           tzEl.classList.add('hidden');
           renderHourlyOrSnapshot(null, null, '');
         }
@@ -3008,6 +3085,7 @@
       }
       syncThemeIcons();
       loadLocationData(QUICK_PICKS[0]);
+      startLiveClockAndAutoRefresh();
     })();
   </script>
 </body>
