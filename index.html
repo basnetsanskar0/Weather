@@ -83,7 +83,7 @@
           </div>
           <div class="min-w-0">
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">Weather Time Machine</h1>
-            <p class="text-xs sm:text-sm text-sky-100/90 truncate" id="header-subtitle">Historical weather archive · 1980–2025</p>
+            <p class="text-xs sm:text-sm text-sky-100/90 truncate" id="header-subtitle">Rolling 45-year weather archive · 1981–2025</p>
           </div>
         </div>
 
@@ -144,6 +144,52 @@
 
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+    <!-- Present Weather & Specific Date Lookup Card -->
+    <section id="day-spotlight-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5" aria-label="Current weather and specific date lookup">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+          <div id="spotlight-icon-wrap" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sky-50 border border-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-sun" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2 mb-0.5">
+              <span id="spotlight-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Right Now</span>
+              </span>
+              <span id="spotlight-location-date" class="text-xs font-medium text-slate-500 truncate">St. John's · Loading…</span>
+            </div>
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <p id="spotlight-primary" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">—</p>
+              <p id="spotlight-condition" class="text-sm font-semibold text-slate-600">Fetching live conditions…</p>
+            </div>
+            <div id="spotlight-metrics" class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"></div>
+            <p id="spotlight-compare" class="mt-1 text-xs font-medium text-sky-800 hidden"></p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-end lg:flex-col lg:items-end gap-1.5 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <label for="day-lookup-input" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Check a specific date</label>
+          <div class="flex items-center gap-2">
+            <input
+              id="day-lookup-input"
+              type="date"
+              min="1940-01-01"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              aria-label="Check weather on a specific date"
+            />
+            <button
+              id="day-lookup-today-btn"
+              type="button"
+              class="hidden px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition shadow-sm shrink-0"
+            >
+              Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Module Navigation Tabs -->
     <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Weather Time Machine modules">
       <button type="button" role="tab" aria-selected="true" data-tab="birthday" class="tab-pill shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
@@ -183,7 +229,7 @@
               <span id="birthday-location-label">St. John's, NL, Canada</span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" id="selected-date-display">December 17</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Slide to replay this exact calendar date across <span id="year-count-label">46</span> historical years.</p>
+            <p class="text-sm text-slate-500 mt-0.5">Slide to replay this exact calendar date across <span id="year-count-label">45</span> historical years.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
@@ -511,8 +557,11 @@
       // ============================================================
       // 1. CONSTANTS & GROUNDED REFERENCE DATA
       // ============================================================
-      const START_YEAR = 1980;
-      const END_YEAR = 2025;
+      // Rolling 45 completed calendar years — updates automatically every Jan 1 (e.g. 1981–2025 in 2026, 1982–2026 in 2027)
+      const ARCHIVE_SPAN_YEARS = 45;
+      const CURRENT_YEAR = new Date().getFullYear();
+      const END_YEAR = CURRENT_YEAR - 1;
+      const START_YEAR = END_YEAR - ARCHIVE_SPAN_YEARS + 1;
       const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
       const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -551,11 +600,12 @@
         return x - Math.floor(x);
       }
 
-      // Build grounded offline fallback dataset for St. John's (1980–2025) anchored to Environment Canada normals
+      // Build grounded offline fallback dataset for St. John's (rolling archive window) anchored to Environment Canada normals
       function buildStJohnsReferenceDataset() {
         const rows = [];
+        const span = Math.max(1, END_YEAR - START_YEAR);
         for (let year = START_YEAR; year <= END_YEAR; year++) {
-          const warmingShift = ((year - 1980) / 45) * 1.15; // subtle decadal signal matching North Atlantic trend
+          const warmingShift = ((year - START_YEAR) / span) * 1.15; // subtle decadal signal matching North Atlantic trend
           for (let m = 0; m < 12; m++) {
             const dim = DAYS_IN_MONTH[m];
             const prevM = (m + 11) % 12;
@@ -630,7 +680,13 @@
         picnicMonth: 'all',
         dataSource: 'fallback', // 'live' | 'fallback'
         rows: [],
-        cache: new Map()
+        cache: new Map(),
+        forecastCache: new Map(), // coordKey -> { fetchedAt, current, todayStr, tzAbbr, dailyMap }
+        dayCache: new Map(),      // `${coordKey}:${YYYY-MM-DD}` -> day record
+        selectedDate: '',         // '' = live present weather; 'YYYY-MM-DD' = specific day lookup
+        spotlightLoading: false,
+        spotlightError: '',
+        spotlightMessage: ''
       };
 
       const now = new Date();
@@ -638,6 +694,8 @@
 
       let activeRequestId = 0;
       let activeAbortController = null;
+      let activeSpotlightReqId = 0;
+      let activeForecastReqId = 0;
       let lastFailedLocation = null;
       let lastYearOptionsKey = '';
       let lastDaySelectMonth = 0;
@@ -714,6 +772,60 @@
         return Math.abs(loc.latitude - 47.5615) < 0.25 && Math.abs(loc.longitude + 52.7126) < 0.25;
       }
 
+      function coordKey(loc) {
+        return `${loc.latitude.toFixed(3)},${loc.longitude.toFixed(3)}`;
+      }
+
+      function toIsoDate(dt) {
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function formatIsoDateLong(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()];
+        return `${wd}, ${MONTHS_SHORT[m - 1]} ${d}, ${y}`;
+      }
+
+      function formatLocalObsTime(isoDateTime) {
+        if (!isoDateTime || !isoDateTime.includes('T')) return '';
+        const [datePart, timePart] = isoDateTime.split('T');
+        const [hhStr, mmStr] = timePart.split(':');
+        let hh = parseInt(hhStr, 10);
+        const suffix = hh >= 12 ? 'PM' : 'AM';
+        hh = hh % 12 || 12;
+        return `${formatIsoDateLong(datePart)} · ${hh}:${mmStr} ${suffix}`;
+      }
+
+      function wmoToInfo(code) {
+        if (code == null) return { label: 'Recorded conditions', icon: 'calendar-days' };
+        if (code === 0) return { label: 'Clear sky', icon: 'sun' };
+        if (code === 1) return { label: 'Mainly clear', icon: 'sun' };
+        if (code === 2) return { label: 'Partly cloudy', icon: 'cloud-sun' };
+        if (code === 3) return { label: 'Overcast', icon: 'cloud' };
+        if (code === 45 || code === 48) return { label: 'Fog', icon: 'cloud-fog' };
+        if (code >= 51 && code <= 55) return { label: 'Drizzle', icon: 'cloud-drizzle' };
+        if (code === 56 || code === 57) return { label: 'Freezing drizzle', icon: 'cloud-drizzle' };
+        if (code >= 61 && code <= 65) return { label: code === 65 ? 'Heavy rain' : 'Rain', icon: 'cloud-rain' };
+        if (code === 66 || code === 67) return { label: 'Freezing rain', icon: 'cloud-rain' };
+        if (code >= 71 && code <= 75) return { label: code === 75 ? 'Heavy snowfall' : 'Snowfall', icon: 'cloud-snow' };
+        if (code === 77) return { label: 'Snow grains', icon: 'cloud-snow' };
+        if (code >= 80 && code <= 82) return { label: 'Rain showers', icon: 'cloud-rain' };
+        if (code === 85 || code === 86) return { label: 'Snow showers', icon: 'cloud-snow' };
+        if (code === 95) return { label: 'Thunderstorm', icon: 'cloud-lightning' };
+        if (code === 96 || code === 99) return { label: 'Thunderstorm & hail', icon: 'cloud-lightning' };
+        return { label: 'Mixed conditions', icon: 'cloud-sun' };
+      }
+
+      function inferDayIcon(row) {
+        if (row.weatherCode != null) return wmoToInfo(row.weatherCode).icon;
+        if (row.snow >= 1) return 'cloud-snow';
+        if (row.precip >= 2) return 'cloud-rain';
+        if (row.gust >= 65) return 'wind';
+        if (row.max >= 20 && row.precip < 0.5) return 'sun';
+        return 'cloud-sun';
+      }
+
       function applyLocationHeader(loc) {
         const label = formatLocationLabel(loc);
         document.getElementById('birthday-location-label').textContent = label;
@@ -774,7 +886,7 @@
       // 3. DATA LOADING (OPEN-METEO ARCHIVE + NASA POWER FALLBACK + CACHE)
       // ============================================================
       const fallbackStJohns = buildStJohnsReferenceDataset();
-      const NASA_START_YEAR = 1981;
+      const NASA_START_YEAR = Math.max(1981, START_YEAR);
       const COOLDOWN_KEY = 'wtm_openmeteo_cooldown_until';
       const IDB_NAME = 'weather_time_machine_cache';
       const IDB_STORE = 'locations';
@@ -820,6 +932,11 @@
           });
           db.close();
           if (!entry || entry.v !== 1 || !Array.isArray(entry.t) || !entry.t.length) return null;
+          // If the trailing year wasn't complete yet (e.g. Jan 1–5 reanalysis lag), refresh after 24 hours
+          const lastDate = entry.t[entry.t.length - 1];
+          if (lastDate < `${END_YEAR}-12-31` && entry.savedAt && (Date.now() - entry.savedAt) > 24 * 60 * 60 * 1000) {
+            return null;
+          }
           const rows = new Array(entry.t.length);
           for (let i = 0; i < entry.t.length; i++) {
             const dateStr = entry.t[i];
@@ -842,6 +959,7 @@
           const rows = payload.rows;
           const packed = {
             v: 1,
+            savedAt: Date.now(),
             source: payload.source,
             badge: payload.badge,
             minYear: payload.minYear,
@@ -969,10 +1087,421 @@
       }
 
       function cacheKey(loc) {
-        return `${loc.latitude.toFixed(3)},${loc.longitude.toFixed(3)}`;
+        return `${coordKey(loc)}:${START_YEAR}-${END_YEAR}`;
       }
 
-      async function loadLocationData(loc, forceRefresh = false) {
+      async function fetchCurrentAndForecast(loc) {
+        const tz = encodeURIComponent(loc.timezone || 'auto');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}&past_days=7&forecast_days=16`;
+        const res = await fetchWithTimeout(url, 9000);
+        if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.current || !data.daily || !Array.isArray(data.daily.time)) {
+          throw new Error('Incomplete forecast response');
+        }
+        const dailyMap = new Map();
+        const d = data.daily;
+        for (let i = 0; i < d.time.length; i++) {
+          const dateStr = d.time[i];
+          const [y, m, day] = dateStr.split('-').map(Number);
+          const max = d.temperature_2m_max[i];
+          const min = d.temperature_2m_min[i];
+          if (max == null || min == null) continue;
+          dailyMap.set(dateStr, {
+            date: dateStr, year: y, month: m, day,
+            max, min, mean: +((max + min) / 2).toFixed(1),
+            precip: d.precipitation_sum[i] ?? 0,
+            snow: d.snowfall_sum[i] ?? 0,
+            wind: d.wind_speed_10m_max[i] ?? 0,
+            gust: d.wind_gusts_10m_max[i] ?? (d.wind_speed_10m_max[i] ?? 0),
+            weatherCode: d.weather_code?.[i] ?? null,
+            provider: 'Open-Meteo'
+          });
+        }
+        return {
+          fetchedAt: Date.now(),
+          tzAbbr: data.timezone_abbreviation || '',
+          todayStr: (data.current.time || '').slice(0, 10) || toIsoDate(new Date()),
+          current: data.current,
+          dailyMap
+        };
+      }
+
+      async function loadCurrentAndForecast(loc, forceRefresh = false) {
+        const reqId = ++activeForecastReqId;
+        const cKey = coordKey(loc);
+        const existing = state.forecastCache.get(cKey);
+        if (!forceRefresh && existing && (Date.now() - existing.fetchedAt) < 15 * 60 * 1000) {
+          state.spotlightLoading = false;
+          state.spotlightError = '';
+          renderDaySpotlight();
+          return;
+        }
+        if (!state.selectedDate) {
+          state.spotlightLoading = true;
+          state.spotlightError = '';
+          renderDaySpotlight();
+        }
+        try {
+          const fc = await fetchCurrentAndForecast(loc);
+          if (reqId !== activeForecastReqId) return;
+          state.forecastCache.set(cKey, fc);
+          if (!state.selectedDate) {
+            state.spotlightLoading = false;
+            state.spotlightError = '';
+          }
+          renderDaySpotlight();
+        } catch (err) {
+          if (reqId !== activeForecastReqId) return;
+          if (!state.selectedDate) {
+            state.spotlightLoading = false;
+            state.spotlightError = 'Live current conditions are temporarily unavailable. You can still pick any historical date or try again shortly.';
+            renderDaySpotlight();
+          }
+        }
+      }
+
+      async function fetchSingleDayWeather(loc, dateStr) {
+        const [y, m, day] = dateStr.split('-').map(Number);
+        const tz = encodeURIComponent(loc.timezone || 'auto');
+        const targetMs = Date.UTC(y, m - 1, day);
+        const nowUtc = new Date();
+        const todayUtcMs = Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), nowUtc.getUTCDate());
+        const diffDays = Math.round((targetMs - todayUtcMs) / 86400000);
+
+        // 1. Recent / forecast window: try Open-Meteo Forecast API (covers ERA5 5-day lag + up to 16 days ahead)
+        if (diffDays >= -14 && diffDays <= 16) {
+          try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}`;
+            const res = await fetchWithTimeout(url, 8000);
+            if (res.ok) {
+              const data = await res.json();
+              const d = data.daily;
+              if (d && d.time?.length && d.temperature_2m_max[0] != null && d.temperature_2m_min[0] != null) {
+                const max = d.temperature_2m_max[0];
+                const min = d.temperature_2m_min[0];
+                return {
+                  date: dateStr, year: y, month: m, day,
+                  max, min, mean: +((max + min) / 2).toFixed(1),
+                  precip: d.precipitation_sum[0] ?? 0,
+                  snow: d.snowfall_sum[0] ?? 0,
+                  wind: d.wind_speed_10m_max[0] ?? 0,
+                  gust: d.wind_gusts_10m_max[0] ?? (d.wind_speed_10m_max[0] ?? 0),
+                  weatherCode: d.weather_code?.[0] ?? null,
+                  provider: 'Open-Meteo'
+                };
+              }
+            }
+          } catch {}
+        }
+
+        // 2. Historical single day: Open-Meteo Archive (cost = 1.0 call)
+        if (diffDays <= 0) {
+          try {
+            const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${loc.latitude}&longitude=${loc.longitude}&start_date=${dateStr}&end_date=${dateStr}&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}`;
+            const res = await fetchWithTimeout(url, 8000);
+            if (res.ok) {
+              const data = await res.json();
+              const d = data.daily;
+              if (d && d.time?.length && d.temperature_2m_max[0] != null && d.temperature_2m_min[0] != null) {
+                const max = d.temperature_2m_max[0];
+                const min = d.temperature_2m_min[0];
+                const mean = d.temperature_2m_mean?.[0] != null ? d.temperature_2m_mean[0] : +((max + min) / 2).toFixed(1);
+                return {
+                  date: dateStr, year: y, month: m, day,
+                  max, min, mean,
+                  precip: d.precipitation_sum[0] ?? 0,
+                  snow: d.snowfall_sum[0] ?? 0,
+                  wind: d.wind_speed_10m_max[0] ?? 0,
+                  gust: d.wind_gusts_10m_max[0] ?? (d.wind_speed_10m_max[0] ?? 0),
+                  weatherCode: null,
+                  provider: 'Open-Meteo ERA5'
+                };
+              }
+            }
+          } catch {}
+        }
+
+        // 3. Fallback: NASA POWER single day (1981–present)
+        if (y >= 1981 && diffDays <= 0) {
+          const ymd = dateStr.replace(/-/g, '');
+          const url = `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN,T2M,PRECTOTCORR,WS10M_MAX,PRECSNOLAND&community=RE&longitude=${loc.longitude.toFixed(4)}&latitude=${loc.latitude.toFixed(4)}&start=${ymd}&end=${ymd}&format=JSON`;
+          const res = await fetchWithTimeout(url, 12000);
+          if (res.ok) {
+            const data = await res.json();
+            const p = data?.properties?.parameter;
+            const isValid = v => typeof v === 'number' && v > -900 && !Number.isNaN(v);
+            const max = p?.T2M_MAX?.[ymd];
+            const min = p?.T2M_MIN?.[ymd];
+            if (isValid(max) && isValid(min)) {
+              const rawMean = p?.T2M?.[ymd];
+              const rawWind = p?.WS10M_MAX?.[ymd];
+              const rawPrecip = p?.PRECTOTCORR?.[ymd];
+              const rawSnow = p?.PRECSNOLAND?.[ymd];
+              const windKmh = isValid(rawWind) ? +(rawWind * 3.6).toFixed(1) : 0;
+              return {
+                date: dateStr, year: y, month: m, day,
+                max: +max.toFixed(1),
+                min: +min.toFixed(1),
+                mean: isValid(rawMean) ? +rawMean.toFixed(1) : +((max + min) / 2).toFixed(1),
+                precip: isValid(rawPrecip) && rawPrecip > 0 ? +rawPrecip.toFixed(1) : 0,
+                snow: isValid(rawSnow) && rawSnow > 0 ? +rawSnow.toFixed(1) : 0,
+                wind: windKmh,
+                gust: windKmh,
+                weatherCode: null,
+                provider: 'NASA POWER MERRA-2'
+              };
+            }
+          }
+        }
+        return null;
+      }
+
+      async function selectSpecificDate(dateStr) {
+        const input = document.getElementById('day-lookup-input');
+        const todayBtn = document.getElementById('day-lookup-today-btn');
+        if (!dateStr) {
+          state.selectedDate = '';
+          state.spotlightMessage = '';
+          state.spotlightError = '';
+          input.value = '';
+          todayBtn.classList.add('hidden');
+          const dNow = new Date();
+          state.doy = monthDayToDoy(dNow.getMonth() + 1, dNow.getDate());
+          state.highlightYear = '';
+          loadCurrentAndForecast(state.location);
+          refreshAll();
+          return;
+        }
+
+        state.selectedDate = dateStr;
+        state.spotlightMessage = '';
+        state.spotlightError = '';
+        input.value = dateStr;
+        todayBtn.classList.remove('hidden');
+
+        const [y, m, d] = dateStr.split('-').map(Number);
+        state.doy = monthDayToDoy(m, d);
+        state.highlightYear = (y >= START_YEAR && y <= END_YEAR) ? String(y) : '';
+        if (state.activeTab === 'birthday') renderBirthdayReplay();
+
+        const cKey = coordKey(state.location);
+        const dayKey = `${cKey}:${dateStr}`;
+        const inArchive = state.rows.find(r => r.date === dateStr);
+        const inForecast = state.forecastCache.get(cKey)?.dailyMap.get(dateStr);
+        if (inArchive || inForecast || state.dayCache.has(dayKey)) {
+          state.spotlightLoading = false;
+          renderDaySpotlight();
+          return;
+        }
+
+        const maxDate = new Date();
+        maxDate.setDate(maxDate.getDate() + 16);
+        if (dateStr > toIsoDate(maxDate)) {
+          state.spotlightLoading = false;
+          state.spotlightMessage = `Forecasts are available up to 16 days ahead (${formatIsoDateLong(toIsoDate(maxDate))}). Compare ${MONTHS[m - 1]} ${d} across the ${START_YEAR}–${END_YEAR} archive below.`;
+          renderDaySpotlight();
+          return;
+        }
+
+        const reqId = ++activeSpotlightReqId;
+        state.spotlightLoading = true;
+        renderDaySpotlight();
+        try {
+          const rec = await fetchSingleDayWeather(state.location, dateStr);
+          if (reqId !== activeSpotlightReqId || state.selectedDate !== dateStr) return;
+          state.spotlightLoading = false;
+          if (rec) {
+            state.dayCache.set(dayKey, rec);
+          } else {
+            state.spotlightError = `No daily record found for ${state.location.name} on ${formatIsoDateLong(dateStr)}.`;
+          }
+          renderDaySpotlight();
+        } catch {
+          if (reqId !== activeSpotlightReqId || state.selectedDate !== dateStr) return;
+          state.spotlightLoading = false;
+          state.spotlightError = `Could not fetch weather for ${formatIsoDateLong(dateStr)} right now.`;
+          renderDaySpotlight();
+        }
+      }
+
+      function computeArchiveComparison(month, day, highC) {
+        if (!state.rows.length || highC == null) return '';
+        const sameDay = state.rows.filter(r => r.month === month && r.day === day);
+        if (!sameDay.length) return '';
+        const avgHigh = sameDay.reduce((a, r) => a + r.max, 0) / sameDay.length;
+        const delta = highC - avgHigh;
+        const minY = sameDay[0].year;
+        const maxY = sameDay[sameDay.length - 1].year;
+        const label = `${MONTHS_SHORT[month - 1]} ${day}`;
+        if (Math.abs(delta) < 0.2) {
+          return `Right on the ${minY}–${maxY} average high for ${label} (${fmtTemp(avgHigh)}).`;
+        }
+        return `${fmtTempDiff(delta)} ${delta >= 0 ? 'warmer' : 'cooler'} than the ${minY}–${maxY} average high for ${label} (${fmtTemp(avgHigh)}).`;
+      }
+
+      function setSpotlightIcon(iconName, tone) {
+        const wrap = document.getElementById('spotlight-icon-wrap');
+        const tones = {
+          emerald: 'bg-emerald-50 border-emerald-100 text-emerald-700',
+          sky: 'bg-sky-50 border-sky-100 text-sky-700',
+          indigo: 'bg-indigo-50 border-indigo-100 text-indigo-700',
+          amber: 'bg-amber-50 border-amber-100 text-amber-700'
+        };
+        wrap.className = `w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border flex items-center justify-center shrink-0 ${tones[tone] || tones.sky}`;
+        const spin = iconName === 'loader-2' ? ' animate-spin' : '';
+        wrap.innerHTML = `<i data-lucide="${iconName}" class="w-6 h-6 sm:w-7 sm:h-7${spin}"></i>`;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons({ nodes: [wrap] });
+        }
+      }
+
+      function setSpotlightBadge(text, tone, pulse = false) {
+        const el = document.getElementById('spotlight-badge');
+        const styles = {
+          emerald: ['bg-emerald-50 text-emerald-700 border-emerald-200', 'bg-emerald-500'],
+          sky: ['bg-sky-50 text-sky-700 border-sky-200', 'bg-sky-500'],
+          indigo: ['bg-indigo-50 text-indigo-700 border-indigo-200', 'bg-indigo-500'],
+          amber: ['bg-amber-50 text-amber-800 border-amber-200', 'bg-amber-500']
+        };
+        const [boxCls, dotCls] = styles[tone] || styles.sky;
+        el.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${boxCls}`;
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotCls} ${pulse ? 'animate-pulse' : ''}"></span><span>${escapeHtml(text)}</span>`;
+      }
+
+      function renderDaySpotlight() {
+        const loc = state.location;
+        const cKey = coordKey(loc);
+        const fc = state.forecastCache.get(cKey);
+        const locDateEl = document.getElementById('spotlight-location-date');
+        const primaryEl = document.getElementById('spotlight-primary');
+        const condEl = document.getElementById('spotlight-condition');
+        const metricsEl = document.getElementById('spotlight-metrics');
+        const compareEl = document.getElementById('spotlight-compare');
+
+        // Mode A: Specific selected date
+        if (state.selectedDate) {
+          const dateStr = state.selectedDate;
+          const prettyDate = formatIsoDateLong(dateStr);
+          const todayStr = fc?.todayStr || toIsoDate(new Date());
+          locDateEl.textContent = `${loc.name} · ${prettyDate}`;
+
+          if (state.spotlightLoading) {
+            setSpotlightBadge('Looking up', 'sky', true);
+            setSpotlightIcon('loader-2', 'sky');
+            primaryEl.textContent = '…';
+            condEl.textContent = `Fetching weather for ${prettyDate}…`;
+            metricsEl.innerHTML = '';
+            compareEl.classList.add('hidden');
+            return;
+          }
+
+          if (state.spotlightMessage || state.spotlightError) {
+            setSpotlightBadge(dateStr > todayStr ? 'Out of Range' : 'Unavailable', 'amber');
+            setSpotlightIcon('calendar-x', 'amber');
+            primaryEl.textContent = '—';
+            condEl.textContent = state.spotlightMessage || state.spotlightError;
+            metricsEl.innerHTML = '';
+            compareEl.classList.add('hidden');
+            return;
+          }
+
+          const dayKey = `${cKey}:${dateStr}`;
+          const rec = state.rows.find(r => r.date === dateStr) || fc?.dailyMap.get(dateStr) || state.dayCache.get(dayKey);
+          if (!rec) {
+            setSpotlightBadge('Selected Date', 'sky');
+            primaryEl.textContent = '—';
+            condEl.textContent = `No data loaded for ${prettyDate}.`;
+            metricsEl.innerHTML = '';
+            compareEl.classList.add('hidden');
+            return;
+          }
+
+          const isToday = dateStr === todayStr;
+          const isFuture = dateStr > todayStr;
+          const badgeLabel = isToday ? 'Today' : isFuture ? 'Forecast' : 'Historical Day';
+          const tone = isToday ? 'emerald' : isFuture ? 'indigo' : 'sky';
+          setSpotlightBadge(badgeLabel, tone, isToday);
+          setSpotlightIcon(inferDayIcon(rec), tone);
+
+          primaryEl.textContent = `${fmtTemp(rec.max)} / ${fmtTemp(rec.min)}`;
+          const condText = rec.weatherCode != null
+            ? wmoToInfo(rec.weatherCode).label
+            : rec.note
+              ? rec.note
+              : (rec.snow >= 1 ? 'Snowy day' : rec.precip >= 2 ? 'Wet day' : 'Dry / settled day');
+          const provSuffix = rec.provider ? ` · ${rec.provider}` : '';
+          condEl.textContent = `${condText}${provSuffix}`;
+
+          const items = [
+            `<span><strong>Mean:</strong> ${fmtTemp(rec.mean)}</span>`,
+            `<span><strong>Max Wind:</strong> ${fmtWind(rec.wind)}${rec.gust > rec.wind + 1 ? ` (gust ${fmtWind(rec.gust)})` : ''}</span>`
+          ];
+          if (rec.snow >= 0.5) items.push(`<span><strong>Snowfall:</strong> ${fmtSnow(rec.snow)}</span>`);
+          else items.push(`<span><strong>Precip:</strong> ${fmtPrecip(rec.precip)}</span>`);
+          metricsEl.innerHTML = items.join('');
+
+          const cmp = computeArchiveComparison(rec.month, rec.day, rec.max);
+          if (cmp) {
+            compareEl.textContent = cmp;
+            compareEl.classList.remove('hidden');
+          } else {
+            compareEl.classList.add('hidden');
+          }
+          return;
+        }
+
+        // Mode B: Present / Live Current Weather
+        if (fc && fc.current) {
+          const cur = fc.current;
+          const info = wmoToInfo(cur.weather_code);
+          const obsStr = formatLocalObsTime(cur.time);
+          setSpotlightBadge('Right Now · Live', 'emerald', true);
+          setSpotlightIcon(info.icon, 'emerald');
+          locDateEl.textContent = `${loc.name} · ${obsStr}${fc.tzAbbr ? ` ${fc.tzAbbr}` : ''}`;
+          primaryEl.textContent = fmtTemp(cur.temperature_2m);
+          condEl.textContent = info.label;
+
+          const todayRow = fc.dailyMap.get(fc.todayStr);
+          const items = [];
+          if (cur.apparent_temperature != null) items.push(`<span><strong>Feels like:</strong> ${fmtTemp(cur.apparent_temperature)}</span>`);
+          if (todayRow) items.push(`<span><strong>Today:</strong> H ${fmtTemp(todayRow.max, false)} / L ${fmtTemp(todayRow.min, false)}</span>`);
+          if (cur.wind_speed_10m != null) {
+            const gustTxt = cur.wind_gusts_10m != null && cur.wind_gusts_10m > cur.wind_speed_10m + 2 ? ` (gust ${fmtWind(cur.wind_gusts_10m)})` : '';
+            items.push(`<span><strong>Wind:</strong> ${fmtWind(cur.wind_speed_10m)}${gustTxt}</span>`);
+          }
+          if (cur.relative_humidity_2m != null) items.push(`<span><strong>Humidity:</strong> ${Math.round(cur.relative_humidity_2m)}%</span>`);
+          if (todayRow && todayRow.snow >= 0.5) items.push(`<span><strong>Today's Snow:</strong> ${fmtSnow(todayRow.snow)}</span>`);
+          else if (todayRow && todayRow.precip >= 0.5) items.push(`<span><strong>Today's Precip:</strong> ${fmtPrecip(todayRow.precip)}</span>`);
+          metricsEl.innerHTML = items.join('');
+
+          const cmp = todayRow ? computeArchiveComparison(todayRow.month, todayRow.day, todayRow.max) : '';
+          if (cmp) {
+            compareEl.textContent = `Today's high is ${cmp.charAt(0).toLowerCase()}${cmp.slice(1)}`;
+            compareEl.classList.remove('hidden');
+          } else {
+            compareEl.classList.add('hidden');
+          }
+        } else if (state.spotlightLoading) {
+          setSpotlightBadge('Right Now', 'sky', true);
+          setSpotlightIcon('loader-2', 'sky');
+          locDateEl.textContent = `${loc.name} · Fetching local time…`;
+          primaryEl.textContent = '…';
+          condEl.textContent = `Loading live current weather for ${loc.name}…`;
+          metricsEl.innerHTML = '';
+          compareEl.classList.add('hidden');
+        } else {
+          setSpotlightBadge('Current Weather', 'amber');
+          setSpotlightIcon('cloud-off', 'amber');
+          locDateEl.textContent = `${loc.name}`;
+          primaryEl.textContent = '—';
+          condEl.textContent = state.spotlightError || 'Live current weather unavailable.';
+          metricsEl.innerHTML = '';
+          compareEl.classList.add('hidden');
+        }
+      }
+
+      async function loadLocationData(loc, forceRefresh = false, options = {}) {
         const requestId = ++activeRequestId;
         if (activeAbortController) {
           activeAbortController.abort();
@@ -986,12 +1515,24 @@
         const label = applyLocationHeader(loc);
         showNotice('');
 
+        // Selecting a city shows its live present weather unless preserving a date lookup (e.g. Retry live)
+        if (!options.preserveDate) {
+          state.selectedDate = '';
+          state.spotlightMessage = '';
+          state.spotlightError = '';
+          const dateInput = document.getElementById('day-lookup-input');
+          if (dateInput) dateInput.value = '';
+          const todayBtn = document.getElementById('day-lookup-today-btn');
+          if (todayBtn) todayBtn.classList.add('hidden');
+        }
+        loadCurrentAndForecast(loc, forceRefresh);
+
         const key = cacheKey(loc);
         if (!forceRefresh && state.cache.has(key)) {
           lastFailedLocation = null;
           const cached = state.cache.get(key);
           state.rows = cached.rows;
-          document.getElementById('header-subtitle').textContent = `Historical weather archive · ${cached.minYear}–${cached.maxYear}`;
+          document.getElementById('header-subtitle').textContent = `Rolling ${ARCHIVE_SPAN_YEARS}-year archive · ${cached.minYear}–${cached.maxYear}`;
           setSourceBadge('live', cached.badge || `Live Open-Meteo ERA5 · ${cached.minYear}–${cached.maxYear}`);
           refreshAll();
           return;
@@ -1004,7 +1545,7 @@
             lastFailedLocation = null;
             state.cache.set(key, persisted);
             state.rows = persisted.rows;
-            document.getElementById('header-subtitle').textContent = `Historical weather archive · ${persisted.minYear}–${persisted.maxYear}`;
+            document.getElementById('header-subtitle').textContent = `Rolling ${ARCHIVE_SPAN_YEARS}-year archive · ${persisted.minYear}–${persisted.maxYear}`;
             setSourceBadge('live', persisted.badge || `Live Archive · ${persisted.minYear}–${persisted.maxYear}`);
             refreshAll();
             return;
@@ -1054,7 +1595,7 @@
           state.cache.set(key, payload);
           writePersistentCache(key, payload);
           state.rows = payload.rows;
-          document.getElementById('header-subtitle').textContent = `Historical weather archive · ${payload.minYear}–${payload.maxYear}`;
+          document.getElementById('header-subtitle').textContent = `Rolling ${ARCHIVE_SPAN_YEARS}-year archive · ${payload.minYear}–${payload.maxYear}`;
           setSourceBadge('live', payload.badge);
           showNotice(usedNasaFallback
             ? `Open-Meteo's free hourly quota is currently busy, so ${loc.name} is showing live NASA POWER (MERRA-2, ${payload.minYear}–${payload.maxYear}) reanalysis data instead. Cached locally for instant reloads.`
@@ -1073,6 +1614,7 @@
           lastFailedLocation = loc;
           if (hadRows) {
             state.location = prevLocation;
+            activeForecastReqId++;
             applyLocationHeader(prevLocation);
           }
           const prevLabel = formatLocationLabel(prevLocation);
@@ -1723,6 +2265,7 @@
       }
 
       function refreshAll() {
+        renderDaySpotlight();
         refreshActiveTab();
       }
 
@@ -1821,13 +2364,26 @@
           }
         });
 
+        // Specific date lookup & Now button
+        const dayLookupInput = document.getElementById('day-lookup-input');
+        const maxForecastDt = new Date();
+        maxForecastDt.setDate(maxForecastDt.getDate() + 16);
+        dayLookupInput.max = toIsoDate(maxForecastDt);
+        dayLookupInput.addEventListener('change', e => {
+          selectSpecificDate(e.target.value);
+        });
+        document.getElementById('day-lookup-today-btn').addEventListener('click', () => {
+          selectSpecificDate('');
+        });
+
         // Retry live
         document.getElementById('retry-live-btn').addEventListener('click', () => {
-          loadLocationData(lastFailedLocation || state.location, true);
+          loadLocationData(lastFailedLocation || state.location, true, { preserveDate: Boolean(state.selectedDate) });
         });
       }
 
       // Initialize
+      document.getElementById('header-subtitle').textContent = `Rolling ${ARCHIVE_SPAN_YEARS}-year archive · ${START_YEAR}–${END_YEAR}`;
       populateMonthSelect();
       bindEvents();
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
