@@ -37,4 +37,5 @@ git push -u origin main
 ## Data Attribution
 
 - Historical daily reanalysis & geocoding: [Open-Meteo](https://open-meteo.com/) (ERA5, CC BY 4.0)
+- Automatic live fallback reanalysis (when Open-Meteo's free hourly quota is reached): [NASA POWER](https://power.larc.nasa.gov/) (MERRA-2, 1981–2025), cached locally in IndexedDB
 - St. John's 1991–2020 reference normals & documented storm benchmarks: Environment and Climate Change Canada

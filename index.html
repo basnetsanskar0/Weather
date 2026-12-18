@@ -500,7 +500,7 @@
   </main>
 
   <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-200/70">
-    <p>Powered by Open-Meteo Archive &amp; Geocoding APIs (ERA5 reanalysis, CC BY 4.0) with St. John's Environment Canada 1991–2020 reference fallback.</p>
+    <p>Powered by Open-Meteo Archive &amp; Geocoding APIs (ERA5, CC BY 4.0) with automatic NASA POWER (MERRA-2) live fallback and St. John's Environment Canada 1991–2020 reference dataset.</p>
     <p id="footer-coords" class="font-mono text-[11px]">47.5615°N, 52.7126°W · America/St_Johns</p>
   </footer>
 
@@ -771,9 +771,202 @@
       }
 
       // ============================================================
-      // 3. DATA LOADING (OPEN-METEO ARCHIVE + GEOCODING + FALLBACK)
+      // 3. DATA LOADING (OPEN-METEO ARCHIVE + NASA POWER FALLBACK + CACHE)
       // ============================================================
       const fallbackStJohns = buildStJohnsReferenceDataset();
+      const NASA_START_YEAR = 1981;
+      const COOLDOWN_KEY = 'wtm_openmeteo_cooldown_until';
+      const IDB_NAME = 'weather_time_machine_cache';
+      const IDB_STORE = 'locations';
+      const IDB_VERSION = 1;
+
+      function getOpenMeteoCooldownUntil() {
+        try {
+          return parseInt(localStorage.getItem(COOLDOWN_KEY) || '0', 10) || 0;
+        } catch {
+          return 0;
+        }
+      }
+
+      function setOpenMeteoCooldown(ms) {
+        try {
+          localStorage.setItem(COOLDOWN_KEY, String(Date.now() + ms));
+        } catch {}
+      }
+
+      function openCacheDb() {
+        return new Promise((resolve, reject) => {
+          if (typeof indexedDB === 'undefined') return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function readPersistentCache(key) {
+        try {
+          const db = await openCacheDb();
+          const entry = await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          if (!entry || entry.v !== 1 || !Array.isArray(entry.t) || !entry.t.length) return null;
+          const rows = new Array(entry.t.length);
+          for (let i = 0; i < entry.t.length; i++) {
+            const dateStr = entry.t[i];
+            const [y, m, day] = dateStr.split('-').map(Number);
+            rows[i] = {
+              date: dateStr, year: y, month: m, day,
+              max: entry.x[i], min: entry.n[i], mean: entry.m[i],
+              precip: entry.p[i], snow: entry.s[i], wind: entry.w[i], gust: entry.g[i]
+            };
+          }
+          return { rows, minYear: entry.minYear, maxYear: entry.maxYear, source: entry.source, badge: entry.badge };
+        } catch {
+          return null;
+        }
+      }
+
+      async function writePersistentCache(key, payload) {
+        try {
+          const db = await openCacheDb();
+          const rows = payload.rows;
+          const packed = {
+            v: 1,
+            source: payload.source,
+            badge: payload.badge,
+            minYear: payload.minYear,
+            maxYear: payload.maxYear,
+            t: rows.map(r => r.date),
+            x: rows.map(r => r.max),
+            n: rows.map(r => r.min),
+            m: rows.map(r => r.mean),
+            p: rows.map(r => r.precip),
+            s: rows.map(r => r.snow),
+            w: rows.map(r => r.wind),
+            g: rows.map(r => r.gust)
+          };
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(packed, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch {}
+      }
+
+      function fetchWithTimeout(url, timeoutMs, outerSignal) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const onOuterAbort = () => controller.abort();
+        if (outerSignal) {
+          if (outerSignal.aborted) {
+            clearTimeout(timer);
+            controller.abort();
+          } else {
+            outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+          }
+        }
+        return fetch(url, { signal: controller.signal }).finally(() => {
+          clearTimeout(timer);
+          if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
+        });
+      }
+
+      async function fetchOpenMeteoArchive(loc, outerSignal) {
+        const tz = encodeURIComponent(loc.timezone || 'auto');
+        const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${loc.latitude}&longitude=${loc.longitude}&start_date=${START_YEAR}-01-01&end_date=${END_YEAR}-12-31&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}`;
+        const res = await fetchWithTimeout(url, 9000, outerSignal);
+        if (res.status === 429) {
+          const retryAfter = parseInt(res.headers.get('Retry-After') || '600', 10);
+          setOpenMeteoCooldown(Math.max(60, retryAfter) * 1000);
+          const err = new Error('Open-Meteo rate limit exceeded');
+          err.status = 429;
+          throw err;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.daily || !Array.isArray(data.daily.time) || data.daily.time.length < 365) {
+          throw new Error('Incomplete archive response');
+        }
+        const d = data.daily;
+        const rows = [];
+        for (let i = 0; i < d.time.length; i++) {
+          const dateStr = d.time[i];
+          const [y, m, day] = dateStr.split('-').map(Number);
+          const max = d.temperature_2m_max[i];
+          const min = d.temperature_2m_min[i];
+          if (max == null || min == null) continue;
+          const mean = d.temperature_2m_mean[i] != null ? d.temperature_2m_mean[i] : +((max + min) / 2).toFixed(1);
+          rows.push({
+            date: dateStr, year: y, month: m, day, max, min, mean,
+            precip: d.precipitation_sum[i] ?? 0,
+            snow: d.snowfall_sum[i] ?? 0,
+            wind: d.wind_speed_10m_max[i] ?? 0,
+            gust: d.wind_gusts_10m_max[i] ?? (d.wind_speed_10m_max[i] ?? 0)
+          });
+        }
+        if (rows.length < 30) throw new Error('No valid temperature observations returned');
+        const minYear = rows[0].year;
+        const maxYear = rows[rows.length - 1].year;
+        return { rows, minYear, maxYear, source: 'open-meteo', badge: `Live Open-Meteo ERA5 · ${minYear}–${maxYear}` };
+      }
+
+      async function fetchNasaPowerArchive(loc, outerSignal) {
+        const start = `${NASA_START_YEAR}0101`;
+        const end = `${END_YEAR}1231`;
+        const url = `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN,T2M,PRECTOTCORR,WS10M_MAX,PRECSNOLAND&community=RE&longitude=${loc.longitude.toFixed(4)}&latitude=${loc.latitude.toFixed(4)}&start=${start}&end=${end}&format=JSON`;
+        const res = await fetchWithTimeout(url, 22000, outerSignal);
+        if (!res.ok) throw new Error(`NASA POWER HTTP ${res.status}`);
+        const data = await res.json();
+        const p = data?.properties?.parameter;
+        if (!p || !p.T2M_MAX || !p.T2M_MIN) throw new Error('Incomplete NASA POWER response');
+
+        const isValid = v => typeof v === 'number' && v > -900 && !Number.isNaN(v);
+        const dates = Object.keys(p.T2M_MAX).sort();
+        const rows = [];
+        for (const k of dates) {
+          const max = p.T2M_MAX[k];
+          const min = p.T2M_MIN[k];
+          if (!isValid(max) || !isValid(min)) continue;
+          const y = parseInt(k.slice(0, 4), 10);
+          const m = parseInt(k.slice(4, 6), 10);
+          const day = parseInt(k.slice(6, 8), 10);
+          const rawMean = p.T2M?.[k];
+          const mean = isValid(rawMean) ? +rawMean.toFixed(1) : +((max + min) / 2).toFixed(1);
+          const rawPrecip = p.PRECTOTCORR?.[k];
+          const rawSnow = p.PRECSNOLAND?.[k];
+          const rawWind = p.WS10M_MAX?.[k];
+          const windKmh = isValid(rawWind) ? +(rawWind * 3.6).toFixed(1) : 0;
+          // PRECSNOLAND is mm/day snow water equivalent; 10:1 liquid-to-snow ratio -> ~1 cm per mm
+          const snowCm = isValid(rawSnow) && rawSnow > 0 ? +rawSnow.toFixed(1) : 0;
+          rows.push({
+            date: `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}`,
+            year: y, month: m, day,
+            max: +max.toFixed(1),
+            min: +min.toFixed(1),
+            mean,
+            precip: isValid(rawPrecip) && rawPrecip > 0 ? +rawPrecip.toFixed(1) : 0,
+            snow: snowCm,
+            wind: windKmh,
+            gust: windKmh
+          });
+        }
+        if (rows.length < 30) throw new Error('No valid NASA POWER observations returned');
+        const minYear = rows[0].year;
+        const maxYear = rows[rows.length - 1].year;
+        return { rows, minYear, maxYear, source: 'nasa-power', badge: `Live NASA POWER MERRA-2 · ${minYear}–${maxYear}` };
+      }
 
       function cacheKey(loc) {
         return `${loc.latitude.toFixed(3)},${loc.longitude.toFixed(3)}`;
@@ -799,9 +992,23 @@
           const cached = state.cache.get(key);
           state.rows = cached.rows;
           document.getElementById('header-subtitle').textContent = `Historical weather archive · ${cached.minYear}–${cached.maxYear}`;
-          setSourceBadge('live', `Live Open-Meteo ERA5 · ${cached.minYear}–${cached.maxYear}`);
+          setSourceBadge('live', cached.badge || `Live Open-Meteo ERA5 · ${cached.minYear}–${cached.maxYear}`);
           refreshAll();
           return;
+        }
+
+        if (!forceRefresh) {
+          const persisted = await readPersistentCache(key);
+          if (requestId !== activeRequestId) return;
+          if (persisted) {
+            lastFailedLocation = null;
+            state.cache.set(key, persisted);
+            state.rows = persisted.rows;
+            document.getElementById('header-subtitle').textContent = `Historical weather archive · ${persisted.minYear}–${persisted.maxYear}`;
+            setSourceBadge('live', persisted.badge || `Live Archive · ${persisted.minYear}–${persisted.maxYear}`);
+            refreshAll();
+            return;
+          }
         }
 
         // If St. John's and nothing loaded yet, show reference dataset immediately while live fetches
@@ -811,86 +1018,70 @@
           refreshAll();
         }
 
-        setSourceBadge('loading', `Fetching live archive for ${loc.name}…`);
-
-        const tz = encodeURIComponent(loc.timezone || 'auto');
-        const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${loc.latitude}&longitude=${loc.longitude}&start_date=${START_YEAR}-01-01&end_date=${END_YEAR}-12-31&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max&timezone=${tz}`;
-
         const controller = new AbortController();
         activeAbortController = controller;
-        const timer = setTimeout(() => controller.abort(), 14000);
+        let payload = null;
+        let usedNasaFallback = false;
 
-        try {
-          const res = await fetch(url, { signal: controller.signal });
-          clearTimeout(timer);
-          if (requestId !== activeRequestId) return;
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          if (requestId !== activeRequestId) return;
-          if (!data.daily || !Array.isArray(data.daily.time) || data.daily.time.length < 365) {
-            throw new Error('Incomplete archive response');
-          }
-
-          const d = data.daily;
-          const rows = [];
-          for (let i = 0; i < d.time.length; i++) {
-            const dateStr = d.time[i];
-            const [y, m, day] = dateStr.split('-').map(Number);
-            const max = d.temperature_2m_max[i];
-            const min = d.temperature_2m_min[i];
-            if (max == null || min == null) continue;
-            const mean = d.temperature_2m_mean[i] != null ? d.temperature_2m_mean[i] : +((max + min) / 2).toFixed(1);
-            rows.push({
-              date: dateStr,
-              year: y,
-              month: m,
-              day,
-              max,
-              min,
-              mean,
-              precip: d.precipitation_sum[i] ?? 0,
-              snow: d.snowfall_sum[i] ?? 0,
-              wind: d.wind_speed_10m_max[i] ?? 0,
-              gust: d.wind_gusts_10m_max[i] ?? (d.wind_speed_10m_max[i] ?? 0)
-            });
-          }
-
-          if (rows.length < 30) {
-            throw new Error('No valid temperature observations returned');
-          }
-
-          lastFailedLocation = null;
-          const minYear = rows[0].year;
-          const maxYear = rows[rows.length - 1].year;
-          state.cache.set(key, { rows, minYear, maxYear });
-          state.rows = rows;
-          document.getElementById('header-subtitle').textContent = `Historical weather archive · ${minYear}–${maxYear}`;
-          setSourceBadge('live', `Live Open-Meteo ERA5 · ${minYear}–${maxYear}`);
-          showNotice('');
-          refreshAll();
-        } catch (err) {
-          clearTimeout(timer);
-          if (requestId !== activeRequestId) return;
-          if (isStJohns) {
-            lastFailedLocation = loc;
-            state.rows = fallbackStJohns;
-            document.getElementById('header-subtitle').textContent = `St. John's reference dataset · ${START_YEAR}–${END_YEAR}`;
-            setSourceBadge('fallback', 'Reference Dataset (Offline Fallback)');
-            showNotice("Live Open-Meteo archive couldn't be reached right now, so you're viewing the built-in St. John's reference dataset anchored to Environment Canada 1991–2020 climate normals and documented storms. Click Retry live to reconnect.");
-          } else {
-            lastFailedLocation = loc;
-            if (hadRows) {
-              state.location = prevLocation;
-              applyLocationHeader(prevLocation);
+        const openMeteoCoolingDown = !forceRefresh && Date.now() < getOpenMeteoCooldownUntil();
+        if (!openMeteoCoolingDown) {
+          setSourceBadge('loading', `Fetching live archive for ${loc.name}…`);
+          try {
+            payload = await fetchOpenMeteoArchive(loc, controller.signal);
+            if (requestId !== activeRequestId) return;
+          } catch (err) {
+            if (requestId !== activeRequestId || controller.signal.aborted) return;
+            // Open-Meteo 429 omits CORS headers and surfaces as a TypeError in browsers; back off for 10 min
+            if (err.status !== 429) {
+              setOpenMeteoCooldown(10 * 60 * 1000);
             }
-            const prevLabel = formatLocationLabel(prevLocation);
-            setSourceBadge('fallback', 'Connection Unavailable');
-            showNotice(hadRows
-              ? `Could not load live historical data for ${label}. Kept showing ${prevLabel} — please try again when connected.`
-              : `Could not load live historical data for ${label}. Please try again when connected.`);
           }
-          refreshAll();
         }
+
+        if (!payload) {
+          setSourceBadge('loading', `Fetching NASA POWER archive for ${loc.name}…`);
+          try {
+            payload = await fetchNasaPowerArchive(loc, controller.signal);
+            if (requestId !== activeRequestId) return;
+            usedNasaFallback = true;
+          } catch (err) {
+            if (requestId !== activeRequestId || controller.signal.aborted) return;
+          }
+        }
+
+        if (payload) {
+          lastFailedLocation = null;
+          state.cache.set(key, payload);
+          writePersistentCache(key, payload);
+          state.rows = payload.rows;
+          document.getElementById('header-subtitle').textContent = `Historical weather archive · ${payload.minYear}–${payload.maxYear}`;
+          setSourceBadge('live', payload.badge);
+          showNotice(usedNasaFallback
+            ? `Open-Meteo's free hourly quota is currently busy, so ${loc.name} is showing live NASA POWER (MERRA-2, ${payload.minYear}–${payload.maxYear}) reanalysis data instead. Cached locally for instant reloads.`
+            : '');
+          refreshAll();
+          return;
+        }
+
+        if (isStJohns) {
+          lastFailedLocation = loc;
+          state.rows = fallbackStJohns;
+          document.getElementById('header-subtitle').textContent = `St. John's reference dataset · ${START_YEAR}–${END_YEAR}`;
+          setSourceBadge('fallback', 'Reference Dataset (Offline Fallback)');
+          showNotice("Neither Open-Meteo nor NASA POWER could be reached right now, so you're viewing the built-in St. John's reference dataset anchored to Environment Canada 1991–2020 climate normals and documented storms. Click Retry live to reconnect.");
+        } else {
+          lastFailedLocation = loc;
+          if (hadRows) {
+            state.location = prevLocation;
+            applyLocationHeader(prevLocation);
+          }
+          const prevLabel = formatLocationLabel(prevLocation);
+          setSourceBadge('fallback', 'Connection Unavailable');
+          showNotice(hadRows
+            ? `Could not load live historical data for ${label} from Open-Meteo or NASA POWER. Kept showing ${prevLabel} — please try again shortly.`
+            : `Could not load live historical data for ${label}. Please check your connection and try again.`);
+        }
+        refreshAll();
       }
 
       let searchTimer = null;
