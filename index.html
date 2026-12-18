@@ -422,7 +422,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <i data-lucide="map-pin" class="w-3.5 h-3.5 wtm-muted shrink-0"></i>
-            <span id="spotlight-location-name" class="text-sm font-semibold wtm-text truncate">St. John's, Canada</span>
+            <span id="spotlight-location-name" class="text-sm font-semibold wtm-text truncate">Toronto, Canada</span>
           </div>
           <div class="flex items-center gap-2.5">
             <span id="spotlight-location-date" class="text-xs font-medium wtm-muted tabular">Loading…</span>
@@ -519,9 +519,9 @@
             <i data-lucide="sun" class="w-3.5 h-3.5"></i>
             <span>Picnic Weekend</span>
           </button>
-          <button type="button" role="tab" aria-selected="false" data-tab="snowmageddon" class="tab-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
-            <i data-lucide="snowflake" class="w-3.5 h-3.5"></i>
-            <span>Snowmageddon</span>
+          <button type="button" role="tab" aria-selected="false" data-tab="storms" class="tab-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
+            <i data-lucide="cloud-lightning" class="w-3.5 h-3.5"></i>
+            <span>Biggest Storms</span>
           </button>
           <button type="button" role="tab" aria-selected="false" data-tab="winters" class="tab-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
             <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
@@ -536,7 +536,7 @@
         <div class="wtm-card rounded-[26px] p-5 sm:p-7">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
             <div>
-              <p class="text-xs font-medium wtm-muted mb-1" id="birthday-location-label">St. John's, NL, Canada</p>
+              <p class="text-xs font-medium wtm-muted mb-1" id="birthday-location-label">Toronto, Ontario, Canada</p>
               <h2 class="text-2xl sm:text-3xl font-bold tracking-tight wtm-text" id="selected-date-display">December 18</h2>
               <p class="text-xs sm:text-sm wtm-secondary mt-0.5">Slide to replay this exact calendar date across <span id="year-count-label" class="font-semibold tabular">45</span> historical years.</p>
             </div>
@@ -727,35 +727,43 @@
         </div>
       </section>
 
-      <!-- MODULE 3: SNOWMAGEDDON REPLAY -->
-      <section id="panel-snowmageddon" class="hidden space-y-4 sm:space-y-5 fade-in" role="tabpanel">
+      <!-- MODULE 3: BIGGEST STORMS & EXTREMES -->
+      <section id="panel-storms" class="hidden space-y-4 sm:space-y-5 fade-in" role="tabpanel">
         <div class="wtm-snow-banner text-white rounded-[26px] p-5 sm:p-7">
-          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5">
-            <div class="space-y-2">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/10 text-sky-100 border border-white/15">
-                Verified St. John's Benchmark · Jan 17–18, 2020
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+            <div class="space-y-2.5 min-w-0 flex-1">
+              <span id="storm-banner-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/10 text-sky-100 border border-white/15">
+                Archive Record
               </span>
-              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Snowmageddon 2020</h2>
-              <p class="text-xs sm:text-sm text-slate-200/85 max-w-2xl leading-relaxed">
-                Environment Canada measured a record daily snowfall of <strong class="text-white">76.2 cm</strong> at St. John's International Airport (78 cm storm total), surpassing the April 5, 1999 record of 68.4 cm. Surrounding areas recorded 93 cm (Mount Pearl) and 91 cm (Paradise), with peak gusts reaching 105–134 km/h.
+              <h2 id="storm-banner-title" class="text-xl sm:text-2xl font-bold tracking-tight">Loading storm records…</h2>
+              <p id="storm-banner-desc" class="text-xs sm:text-sm text-slate-200/85 max-w-2xl leading-relaxed">
+                Computing the largest single-day snowfall, rainfall, and wind events for this city from the rolling archive.
               </p>
+              <button id="storm-inspect-btn" type="button" class="hidden mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition">
+                <span>Inspect record day</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
-            <div class="grid grid-cols-2 gap-2.5 shrink-0 sm:w-56">
+            <div class="grid grid-cols-2 gap-2.5 shrink-0 md:w-64">
               <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">YYT Daily</p>
-                <p class="text-lg font-bold mt-0.5 tabular" id="bench-yyt-snow">76.2 cm</p>
+                <p id="storm-stat-1-label" class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold truncate">#1 Storm</p>
+                <p id="storm-stat-1-val" class="text-lg font-bold mt-0.5 tabular truncate">—</p>
+                <p id="storm-stat-1-sub" class="text-[10px] text-slate-300/80 mt-0.5 truncate">—</p>
               </div>
               <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">Mount Pearl</p>
-                <p class="text-lg font-bold mt-0.5 tabular" id="bench-mp-snow">93 cm</p>
+                <p id="storm-stat-2-label" class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold truncate">Wettest Day</p>
+                <p id="storm-stat-2-val" class="text-lg font-bold mt-0.5 tabular truncate">—</p>
+                <p id="storm-stat-2-sub" class="text-[10px] text-slate-300/80 mt-0.5 truncate">—</p>
               </div>
               <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">Mar 8, 2024</p>
-                <p class="text-lg font-bold mt-0.5 tabular" id="bench-2024-snow">53 cm</p>
+                <p id="storm-stat-3-label" class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold truncate">Windiest Day</p>
+                <p id="storm-stat-3-val" class="text-lg font-bold mt-0.5 tabular truncate">—</p>
+                <p id="storm-stat-3-sub" class="text-[10px] text-slate-300/80 mt-0.5 truncate">—</p>
               </div>
               <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-                <p class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold">Feb 13, 1894</p>
-                <p class="text-lg font-bold mt-0.5 tabular" id="bench-1894-snow">101.6 cm</p>
+                <p id="storm-stat-4-label" class="text-[10px] uppercase tracking-wider text-sky-200/80 font-semibold truncate">Heavy Days</p>
+                <p id="storm-stat-4-val" class="text-lg font-bold mt-0.5 tabular truncate">—</p>
+                <p id="storm-stat-4-sub" class="text-[10px] text-slate-300/80 mt-0.5 truncate">—</p>
               </div>
             </div>
           </div>
@@ -775,8 +783,9 @@
         </div>
 
         <div class="wtm-card rounded-[26px] overflow-hidden">
-          <div class="px-5 sm:px-6 py-4 border-b wtm-divider">
-            <h3 class="text-sm font-bold wtm-text">Biggest Snow &amp; Storm Events</h3>
+          <div class="px-5 sm:px-6 py-4 border-b wtm-divider flex items-center justify-between gap-2">
+            <h3 id="storm-table-title" class="text-sm font-bold wtm-text">Biggest Storm Events</h3>
+            <span class="text-[11px] wtm-muted">Click any row to inspect</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
@@ -849,8 +858,8 @@
 
     <!-- Quiet Minimal Footer -->
     <footer class="pt-4 mt-2 border-t wtm-divider text-[11px] sm:text-xs wtm-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <p>Data from Open-Meteo (Forecast &amp; ERA5, CC BY 4.0), NASA POWER (MERRA-2), and Environment Canada 1991–2020 normals.</p>
-      <p id="footer-coords" class="font-mono text-[11px] shrink-0">47.5615°N, 52.7126°W · America/St_Johns</p>
+      <p>Data from Open-Meteo (Forecast &amp; ERA5, CC BY 4.0) and NASA POWER (MERRA-2).</p>
+      <p id="footer-coords" class="font-mono text-[11px] shrink-0">43.6532°N, 79.3832°W · America/Toronto</p>
     </footer>
   </div>
 
@@ -871,105 +880,13 @@
       const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
       const QUICK_PICKS = [
-        { name: "St. John's", admin1: 'Newfoundland and Labrador', country: 'Canada', latitude: 47.5615, longitude: -52.7126, timezone: 'America/St_Johns' },
         { name: 'Toronto', admin1: 'Ontario', country: 'Canada', latitude: 43.6532, longitude: -79.3832, timezone: 'America/Toronto' },
         { name: 'London', admin1: 'England', country: 'United Kingdom', latitude: 51.5074, longitude: -0.1278, timezone: 'Europe/London' },
         { name: 'Tokyo', admin1: 'Tokyo', country: 'Japan', latitude: 35.6762, longitude: 139.6503, timezone: 'Asia/Tokyo' },
         { name: 'Reykjavik', admin1: 'Capital Region', country: 'Iceland', latitude: 64.1466, longitude: -21.9426, timezone: 'Atlantic/Reykjavik' },
-        { name: 'Sydney', admin1: 'New South Wales', country: 'Australia', latitude: -33.8688, longitude: 151.2093, timezone: 'Australia/Sydney' }
+        { name: 'Sydney', admin1: 'New South Wales', country: 'Australia', latitude: -33.8688, longitude: 151.2093, timezone: 'Australia/Sydney' },
+        { name: "St. John's", admin1: 'Newfoundland and Labrador', country: 'Canada', latitude: 47.5615, longitude: -52.7126, timezone: 'America/St_Johns' }
       ];
-
-      // Verified Environment Canada 1991-2020 monthly climate normals for St. John's International Airport
-      const ST_JOHNS_NORMALS = {
-        meanC: [-4.2, -4.7, -2.2, 1.8, 6.3, 10.8, 16.0, 16.5, 12.8, 7.8, 3.4, -1.0],
-        maxC:  [-0.7, -1.0,  1.2, 5.6, 11.0, 15.7, 20.9, 20.8, 17.0, 11.2, 6.7, 2.1],
-        minC:  [-7.8, -8.4, -5.7, -1.9, 1.6,  5.9, 11.1, 12.2,  8.6,  4.4, 0.1, -4.1],
-        recordHighC: [15.7, 16.0, 19.4, 24.1, 27.6, 30.6, 32.2, 33.9, 29.5, 24.6, 19.4, 17.9],
-        snowCmMonthly: [72, 65, 52, 24, 3, 0, 0, 0, 0, 3, 21, 56],
-        precipMmMonthly: [150, 130, 131, 111, 101, 97, 89, 100, 129, 156, 150, 155]
-      };
-
-      // Documented historical St. John's storms overlaid into the offline fallback dataset
-      const DOCUMENTED_ST_JOHNS_STORMS = {
-        '2020-01-17': { max: -1.4, min: -4.8, mean: -2.9, snow: 76.2, precip: 68.0, wind: 96, gust: 134, note: 'Snowmageddon — YYT all-time daily record (76.2 cm)' },
-        '2020-01-18': { max: -2.1, min: -6.2, mean: -4.0, snow: 1.8, precip: 3.0, wind: 78, gust: 112, note: 'Snowmageddon cleanup; State of Emergency' },
-        '2024-03-08': { max: -0.6, min: -4.1, mean: -2.2, snow: 53.0, precip: 44.0, wind: 54, gust: 72, note: 'March record at YYT (53.0 cm)' },
-        '2005-03-04': { max: -1.2, min: -5.4, mean: -3.1, snow: 50.0, precip: 42.0, wind: 62, gust: 88, note: 'Former March record at YYT (50.0 cm)' },
-        '1999-04-05': { max: -0.2, min: -3.5, mean: -1.8, snow: 68.4, precip: 55.0, wind: 68, gust: 98, note: 'Former all-time daily record (68.4 cm)' }
-      };
-
-      // Deterministic pseudo-random helper so fallback data is consistent every load
-      function seededRand(seed) {
-        const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-        return x - Math.floor(x);
-      }
-
-      // Build grounded offline fallback dataset for St. John's (rolling archive window) anchored to Environment Canada normals
-      function buildStJohnsReferenceDataset() {
-        const rows = [];
-        const span = Math.max(1, END_YEAR - START_YEAR);
-        for (let year = START_YEAR; year <= END_YEAR; year++) {
-          const warmingShift = ((year - START_YEAR) / span) * 1.15; // subtle decadal signal matching North Atlantic trend
-          for (let m = 0; m < 12; m++) {
-            const dim = DAYS_IN_MONTH[m];
-            const prevM = (m + 11) % 12;
-            const nextM = (m + 1) % 12;
-            for (let d = 1; d <= dim; d++) {
-              const frac = (d - 1) / dim;
-              const baseMax = frac < 0.5
-                ? ST_JOHNS_NORMALS.maxC[prevM] + (ST_JOHNS_NORMALS.maxC[m] - ST_JOHNS_NORMALS.maxC[prevM]) * (0.5 + frac)
-                : ST_JOHNS_NORMALS.maxC[m] + (ST_JOHNS_NORMALS.maxC[nextM] - ST_JOHNS_NORMALS.maxC[m]) * (frac - 0.5);
-              const baseMin = frac < 0.5
-                ? ST_JOHNS_NORMALS.minC[prevM] + (ST_JOHNS_NORMALS.minC[m] - ST_JOHNS_NORMALS.minC[prevM]) * (0.5 + frac)
-                : ST_JOHNS_NORMALS.minC[m] + (ST_JOHNS_NORMALS.minC[nextM] - ST_JOHNS_NORMALS.minC[m]) * (frac - 0.5);
-
-              const dateStr = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-              if (DOCUMENTED_ST_JOHNS_STORMS[dateStr]) {
-                const s = DOCUMENTED_ST_JOHNS_STORMS[dateStr];
-                rows.push({
-                  date: dateStr, year, month: m + 1, day: d,
-                  max: s.max, min: s.min, mean: s.mean,
-                  snow: s.snow, precip: s.precip, wind: s.wind, gust: s.gust, note: s.note
-                });
-                continue;
-              }
-
-              const seed = year * 10000 + (m + 1) * 100 + d;
-              const r1 = seededRand(seed);
-              const r2 = seededRand(seed + 7);
-              const r3 = seededRand(seed + 19);
-              const r4 = seededRand(seed + 37);
-              const r5 = seededRand(seed + 53);
-
-              // Normal-like temperature spread anchored to monthly max/min
-              const wave = Math.sin((d + year * 3.1) * 0.65) * 2.2;
-              const spread = (r1 + r2 - 1) * 8.2 + wave;
-              let max = +(baseMax + warmingShift - 0.55 + spread).toFixed(1);
-              max = Math.min(max, ST_JOHNS_NORMALS.recordHighC[m] - 0.4);
-              const range = Math.max(2.6, (baseMax - baseMin) + (r3 - 0.45) * 3.2);
-              const min = +(max - range).toFixed(1);
-              const mean = +((max + min) / 2).toFixed(1);
-
-              const windBase = (m <= 2 || m >= 10) ? 31 : 21;
-              const wind = +(windBase + Math.pow(r4, 1.8) * 44).toFixed(1);
-              const gust = +(wind * (1.28 + r5 * 0.25)).toFixed(1);
-
-              let precip = 0;
-              let snow = 0;
-              if (seededRand(seed + 91) < (m === 6 || m === 7 ? 0.34 : 0.46)) {
-                precip = +(Math.pow(seededRand(seed + 113), 2.4) * (ST_JOHNS_NORMALS.precipMmMonthly[m] / 4.2)).toFixed(1);
-                if (mean <= 1.2 && ST_JOHNS_NORMALS.snowCmMonthly[m] > 0) {
-                  snow = +(precip * (0.75 + seededRand(seed + 131) * 0.55)).toFixed(1);
-                  snow = Math.min(snow, 38.0);
-                }
-              }
-
-              rows.push({ date: dateStr, year, month: m + 1, day: d, max, min, mean, snow, precip, wind, gust });
-            }
-          }
-        }
-        return rows;
-      }
 
       // ============================================================
       // 2. APP STATE & HELPERS
@@ -1070,10 +987,6 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
-      }
-
-      function isStJohnsLocation(loc) {
-        return Math.abs(loc.latitude - 47.5615) < 0.25 && Math.abs(loc.longitude + 52.7126) < 0.25;
       }
 
       function coordKey(loc) {
@@ -1351,7 +1264,6 @@
       // ============================================================
       // 3. DATA LOADING (OPEN-METEO ARCHIVE + NASA POWER FALLBACK + CACHE)
       // ============================================================
-      const fallbackStJohns = buildStJohnsReferenceDataset();
       const NASA_START_YEAR = Math.max(1981, START_YEAR);
       const COOLDOWN_KEY = 'wtm_openmeteo_cooldown_until';
       const IDB_NAME = 'weather_time_machine_cache';
@@ -1946,7 +1858,7 @@
             { k: 'Mean', v: fmtTemp(rec.mean) },
             { k: rec.snow >= 0.5 ? 'Snow' : 'Precip', v: rec.snow >= 0.5 ? fmtSnow(rec.snow) : fmtPrecip(rec.precip) },
             { k: 'Max Wind', v: fmtWind(rec.wind) },
-            { k: 'Source', v: rec.provider || (state.dataSource === 'live' ? 'Archive' : 'Reference') }
+            { k: 'Source', v: rec.provider || 'Archive' }
           ];
           gridEl.innerHTML = cells.map(c => `
             <div class="wtm-card rounded-2xl py-2.5 px-3 text-center">
@@ -2219,13 +2131,6 @@
           }
         }
 
-        // If St. John's and nothing loaded yet, show reference dataset immediately while live fetches
-        const isStJohns = isStJohnsLocation(loc);
-        if (isStJohns && !hadRows) {
-          state.rows = fallbackStJohns;
-          refreshAll();
-        }
-
         const controller = new AbortController();
         activeAbortController = controller;
         let payload = null;
@@ -2271,25 +2176,17 @@
           return;
         }
 
-        if (isStJohns) {
-          lastFailedLocation = loc;
-          state.rows = fallbackStJohns;
-          document.getElementById('header-subtitle').textContent = `St. John's reference dataset · ${START_YEAR}–${END_YEAR}`;
-          setSourceBadge('fallback', 'Reference Dataset (Offline Fallback)');
-          showNotice("Neither Open-Meteo nor NASA POWER could be reached right now, so you're viewing the built-in St. John's reference dataset anchored to Environment Canada 1991–2020 climate normals and documented storms. Click Retry live to reconnect.");
-        } else {
-          lastFailedLocation = loc;
-          if (hadRows) {
-            state.location = prevLocation;
-            activeForecastReqId++;
-            applyLocationHeader(prevLocation);
-          }
-          const prevLabel = formatLocationLabel(prevLocation);
-          setSourceBadge('fallback', 'Connection Unavailable');
-          showNotice(hadRows
-            ? `Could not load live historical data for ${label} from Open-Meteo or NASA POWER. Kept showing ${prevLabel} — please try again shortly.`
-            : `Could not load live historical data for ${label}. Please check your connection and try again.`);
+        lastFailedLocation = loc;
+        if (hadRows) {
+          state.location = prevLocation;
+          activeForecastReqId++;
+          applyLocationHeader(prevLocation);
         }
+        const prevLabel = formatLocationLabel(prevLocation);
+        setSourceBadge('fallback', 'Connection Unavailable');
+        showNotice(hadRows
+          ? `Could not load live historical data for ${label} from Open-Meteo or NASA POWER. Kept showing ${prevLabel} — please try again shortly.`
+          : `Could not load live historical data for ${label} from Open-Meteo or NASA POWER. Please check your connection and click Retry.`);
         refreshAll();
       }
 
@@ -2691,48 +2588,110 @@
       }
 
       // ============================================================
-      // 6. MODULE 3: SNOWMAGEDDON REPLAY
+      // 6. MODULE 3: BIGGEST STORMS & EXTREMES
       // ============================================================
-      function renderSnowmageddonModule() {
+      function classifyStormContext(row, rankIdx, usingSnow) {
+        if (rankIdx === 0) return usingSnow ? '#1 snowfall in archive' : '#1 rainfall in archive';
+        if (usingSnow) {
+          if (row.snow >= 20 && row.gust >= 60) return 'Heavy blizzard';
+          if (row.gust >= 85) return 'Severe wind & snow';
+          if (row.snow >= 20) return 'Major snowfall';
+          return 'Heavy snowstorm';
+        }
+        if (row.gust >= 85) return 'Severe wind & rain';
+        if (row.precip >= 60) return 'Major rainstorm';
+        return 'Heavy rainfall';
+      }
+
+      function renderStormsModule() {
         if (!state.rows.length) return;
 
-        // Update benchmark tiles to active unit system
-        document.getElementById('bench-yyt-snow').textContent = state.units === 'imperial' ? `${(76.2 / 2.54).toFixed(1)} in` : '76.2 cm';
-        document.getElementById('bench-mp-snow').textContent = state.units === 'imperial' ? `${(93 / 2.54).toFixed(1)} in` : '93 cm';
-        document.getElementById('bench-2024-snow').textContent = state.units === 'imperial' ? `${(53 / 2.54).toFixed(1)} in` : '53 cm';
-        document.getElementById('bench-1894-snow').textContent = state.units === 'imperial' ? `${(101.6 / 2.54).toFixed(1)} in` : '101.6 cm';
-
-        const snowy = [...state.rows].filter(r => r.snow >= 0.5).sort((a, b) => b.snow - a.snow);
-        const topStorms = snowy.length ? snowy.slice(0, 10) : [...state.rows].sort((a, b) => b.precip - a.precip).slice(0, 10);
+        const snowy = state.rows.filter(r => r.snow >= 0.5).sort((a, b) => b.snow - a.snow);
         const usingSnow = snowy.length > 0;
+        const byPrecip = [...state.rows].sort((a, b) => b.precip - a.precip);
+        const topStorms = usingSnow ? snowy.slice(0, 10) : byPrecip.slice(0, 10);
+        if (!topStorms.length) return;
+
+        const peak = topStorms[0];
+        const wettest = byPrecip[0];
+        const windiest = state.rows.reduce((best, r) => r.gust > best.gust ? r : best, state.rows[0]);
+        const heavyCount = usingSnow
+          ? state.rows.filter(r => r.snow >= 5).length
+          : state.rows.filter(r => r.precip >= 25).length;
+        const minY = state.rows[0].year;
+        const maxY = state.rows[state.rows.length - 1].year;
+        const peakDateLong = formatIsoDateLong(peak.date);
+        const shortFmt = dStr => {
+          const [y, m, d] = dStr.split('-').map(Number);
+          return `${MONTHS_SHORT[m - 1]} ${d}, ${y}`;
+        };
+
+        document.getElementById('storm-banner-badge').textContent = `${minY}–${maxY} Archive Record · ${state.location.name}`;
+        document.getElementById('storm-banner-title').textContent = usingSnow
+          ? `Biggest Snowfall: ${fmtSnow(peak.snow)}`
+          : `Heaviest Rain Day: ${fmtPrecip(peak.precip)}`;
+        document.getElementById('storm-banner-desc').textContent =
+          `Recorded on ${peakDateLong} in ${state.location.name} — temperatures ran from ${fmtTemp(peak.min)} to ${fmtTemp(peak.max)} with peak winds of ${fmtWind(peak.gust)}. Across ${minY}–${maxY}, ${state.location.name} logged ${heavyCount} ${usingSnow ? `heavy-snow days (≥ ${fmtSnow(5)})` : `heavy-rain days (≥ ${fmtPrecip(25)})`}.`;
+
+        const inspectBtn = document.getElementById('storm-inspect-btn');
+        inspectBtn.classList.remove('hidden');
+        inspectBtn.onclick = () => {
+          selectSpecificDate(peak.date);
+          document.getElementById('day-spotlight-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        document.getElementById('storm-stat-1-label').textContent = usingSnow ? '#1 Snow Day' : '#1 Rain Day';
+        document.getElementById('storm-stat-1-val').textContent = usingSnow ? fmtSnow(peak.snow) : fmtPrecip(peak.precip);
+        document.getElementById('storm-stat-1-sub').textContent = shortFmt(peak.date);
+
+        const secondTile = usingSnow ? wettest : (topStorms[1] || peak);
+        document.getElementById('storm-stat-2-label').textContent = usingSnow ? 'Wettest Day' : '#2 Rain Day';
+        document.getElementById('storm-stat-2-val').textContent = fmtPrecip(secondTile.precip);
+        document.getElementById('storm-stat-2-sub').textContent = shortFmt(secondTile.date);
+
+        document.getElementById('storm-stat-3-label').textContent = 'Windiest Day';
+        document.getElementById('storm-stat-3-val').textContent = fmtWind(windiest.gust);
+        document.getElementById('storm-stat-3-sub').textContent = shortFmt(windiest.date);
+
+        document.getElementById('storm-stat-4-label').textContent = 'Heavy Days';
+        document.getElementById('storm-stat-4-val').textContent = String(heavyCount);
+        document.getElementById('storm-stat-4-sub').textContent = usingSnow ? `≥ ${fmtSnow(5)} snow` : `≥ ${fmtPrecip(25)} rain`;
 
         document.getElementById('snow-col-header').textContent = usingSnow ? 'Snowfall' : 'Rainfall';
+        document.getElementById('storm-table-title').textContent = usingSnow
+          ? `Top 10 Snowfall Days in ${state.location.name}`
+          : `Top 10 Rainfall Days in ${state.location.name}`;
         document.getElementById('snow-chart-subtitle').textContent = usingSnow
-          ? `Largest daily snowfall events recorded in ${state.location.name}`
-          : `${state.location.name} rarely records snow — showing largest daily rainfall events instead`;
+          ? `Largest daily snowfall events recorded in ${state.location.name} (${minY}–${maxY})`
+          : `${state.location.name} rarely records snow — showing largest daily rainfall events (${minY}–${maxY})`;
 
         const pill = document.getElementById('snow-summary-pill');
         pill.textContent = usingSnow
-          ? `Peak: ${fmtSnow(topStorms[0].snow)} (${topStorms[0].date})`
-          : `Peak Rain: ${fmtPrecip(topStorms[0].precip)} (${topStorms[0].date})`;
+          ? `Peak: ${fmtSnow(peak.snow)} (${peak.date})`
+          : `Peak Rain: ${fmtPrecip(peak.precip)} (${peak.date})`;
 
         const tbody = document.getElementById('snow-table-body');
-        tbody.innerHTML = topStorms.map(s => `
-          <tr class="wtm-row-hover transition">
+        tbody.innerHTML = topStorms.map((s, idx) => `
+          <tr data-storm-date="${s.date}" class="wtm-row-hover transition cursor-pointer">
             <td class="px-5 sm:px-6 py-3 font-semibold wtm-text whitespace-nowrap tabular">${s.date}</td>
             <td class="px-4 py-3 font-semibold wtm-accent-text whitespace-nowrap tabular">${usingSnow ? fmtSnow(s.snow) : fmtPrecip(s.precip)}</td>
             <td class="px-4 py-3 wtm-secondary whitespace-nowrap tabular">${fmtWind(s.gust)}</td>
             <td class="px-4 py-3 wtm-secondary whitespace-nowrap tabular">${fmtTemp(s.max, false)} / ${fmtTemp(s.min, false)}</td>
-            <td class="px-5 sm:px-6 py-3 text-right text-xs wtm-muted">${escapeHtml(s.note || (s.gust >= 90 ? 'Severe wind storm' : 'Major storm'))}</td>
+            <td class="px-5 sm:px-6 py-3 text-right text-xs wtm-muted">${escapeHtml(classifyStormContext(s, idx, usingSnow))}</td>
           </tr>
         `).join('');
+        tbody.querySelectorAll('[data-storm-date]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            selectSpecificDate(tr.dataset.stormDate);
+            document.getElementById('day-spotlight-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
 
         const toDispSnow = s => state.units === 'imperial' ? +(s / 2.54).toFixed(1) : +s.toFixed(1);
         const toDispPrecip = p => state.units === 'imperial' ? +(p / 25.4).toFixed(2) : +p.toFixed(1);
 
         if (typeof Chart === 'undefined') return;
         const pal = getChartPalette();
-        const isStJohns = isStJohnsLocation(state.location);
         const ctx = document.getElementById('snow-chart').getContext('2d');
         if (charts.snow) charts.snow.destroy();
         charts.snow = new Chart(ctx, {
@@ -2742,7 +2701,7 @@
             datasets: [{
               label: usingSnow ? (state.units === 'imperial' ? 'Snowfall (in)' : 'Snowfall (cm)') : (state.units === 'imperial' ? 'Rain (in)' : 'Rain (mm)'),
               data: topStorms.map(s => usingSnow ? toDispSnow(s.snow) : toDispPrecip(s.precip)),
-              backgroundColor: topStorms.map(s => (isStJohns && s.date === '2020-01-17') ? pal.snowPeak : pal.snowBar),
+              backgroundColor: topStorms.map((_, i) => i === 0 ? pal.snowPeak : pal.snowBar),
               borderRadius: 8
             }]
           },
@@ -2941,7 +2900,7 @@
         document.querySelectorAll('.tab-pill').forEach(btn => {
           btn.setAttribute('aria-selected', btn.dataset.tab === tab ? 'true' : 'false');
         });
-        ['birthday', 'picnic', 'snowmageddon', 'winters'].forEach(name => {
+        ['birthday', 'picnic', 'storms', 'winters'].forEach(name => {
           document.getElementById(`panel-${name}`).classList.toggle('hidden', name !== tab);
         });
         refreshActiveTab();
@@ -2950,7 +2909,7 @@
       function refreshActiveTab() {
         if (state.activeTab === 'birthday') renderBirthdayReplay();
         else if (state.activeTab === 'picnic') renderPicnicModule();
-        else if (state.activeTab === 'snowmageddon') renderSnowmageddonModule();
+        else if (state.activeTab === 'storms') renderStormsModule();
         else if (state.activeTab === 'winters') renderWintersModule();
       }
 
